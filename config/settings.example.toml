@@ -1,0 +1,205 @@
+# Copy to settings.toml to change anything. settings.toml is gitignored.
+
+[engine]
+# Kinoloom control room (start it with E:\Kinoloom\start.bat)
+api_url = "http://127.0.0.1:8080"
+request_timeout_s = 120
+# how often to check render progress
+poll_s = 30
+
+[writer]
+# who writes the story and the per-shot video prompts:
+#   claude  - Claude Code CLI, your Claude plan, no API key   (via the local bridge)
+#   codex   - OpenAI Codex CLI, your ChatGPT plan, no API key (via the local bridge)
+#   manual  - story prompt goes to the clipboard; paste into claude.ai or chatgpt.com.
+#             Shot prompts then also need pasting in the web app (Shots page).
+#   builtin - whatever is already set under AI writer in the web app (API key, Ollama)
+default = "gemini"
+# writer for the STORY and dialogue only (a few calls, quality matters most). "" = same as default.
+# On 29 Nov Gemini translated a Roman Urdu script to English and packed 13-19 words into 5 s;
+# Claude follows the script closely. The many shot-prompt calls still go to the default writer.
+story = "claude"
+# who reviews the story and the shot prompts before the render (kino.review). "auto" = Claude:
+# a weak reviewer invents problems and makes the film worse (measured 5 Dec 2026).
+reviewer = "auto"
+bridge_port = 8765
+claude_model = "opus"   # empty = your Claude Code default
+codex_model = ""        # empty = your Codex default
+timeout_s = 900
+# local backup writer (Ollama). gpu_layers 0 = CPU only, leaves the GPU to the render
+ollama_model = "qwen3:8b"
+ollama_ctx = 32768
+ollama_gpu_layers = 0
+# Gemini backup writer: "auto" = the free-tier models gemini-3-flash-preview, gemini-3.1-flash-lite,
+# gemini-flash-lite-latest, tried in that order. Or give your own comma list.
+gemini_model = "auto"
+
+[film]
+duration_s = 30         # 5 s per shot, so 30 s = 6 shots (~40 min on an RTX 3070)
+# autopilot = no stops; checkpoints = stops after story, keyframes and review for your OK
+mode = "autopilot"
+# dialogue language for every film unless the Studio / --language says otherwise:
+# "" = keep the language the script is written in; or "Roman Urdu", "Urdu", "Hindi", "English"
+language = ""
+# video model for all shots: "ltx25_s6_cq_720" = LTX-2.5 quality at 720p (1280x704): same model,
+# steps and sound, far lighter on 32 GB RAM (setup\06-ltx-720p.ps1 adds it). "" = engine default 1080p.
+video_family = "ltx25_s6_cq_720"
+# The visual look, written into EVERY shot prompt (the engine's prompt writer reads it with the tone).
+look = "photorealistic live-action film, real actors, natural daylight or practical lights, shot on a cinema camera with a 35mm lens, natural skin texture with pores, subtle film grain, realistic colour, steady camera on a tripod or a slow smooth dolly, no camera shake, not animation, not CGI, not a 3D render"
+# Added to every idea, so you don't have to repeat it. Empty = off.
+style = "2 to 3 named characters who talk to each other in short spoken lines and react on camera: surprise, laughter, fear, tears. Edit it like a film: each beat is one continuous camera move over 2 to 3 shots (CONTINUE), and you CUT between beats, scenes and to close-up reaction shots, varying wide, medium two-shot and over-the-shoulder angles. Hook in the first 2 seconds, a clear twist at the end. Keep every dialogue line exactly as the script writes it, in its language (Roman Urdu or English); only when the idea gives no lines, write them in English with desi words."
+# Added to EVERY film after the preset/style notes: the rules that make it feel like a real movie.
+always = "Never translate dialogue: every line stays in the language the script wrote it in (Roman Urdu stays Roman Urdu). The same visual look in every shot. Characters keep their exact age, gender, face and clothes from their reference picture in every shot. Real-time speed, never slow motion. Keep each 5-second shot simple so the video model does not invent things: ONE main action per shot, at most 3 people in frame, and at most ONE spoken line per shot of 10 words or fewer, said by a person whose face we see. Every shot has one visible movement that starts and finishes inside its 5 seconds: in a talking shot the speaker acts the line (leans in, turns, one hand gesture on the key word) and anyone listening reacts; in an action shot it is one complete action that fits the place and the mood. Nobody stands frozen, and nobody does something the scene has no reason for. Keep continuity across cuts: characters stay where the last shot left them and the light stays the same unless the story moves them. Each new scene opens on a medium-wide shot that shows where everyone is, faces still readable. End every shot on a moment, not on stillness. No text, captions, subtitles or logos in the picture. Keep the people who speak near the centre of the frame so a 9:16 vertical crop keeps them. Every person appears ONCE per shot, never two copies of the same person; call people by name. What a line says about something visible (an empty box, a broken cup) is exactly what the picture shows, written into the action and the place description."
+# true = each run of CONTINUE shots renders as one take with the model kept loaded:
+#        ~4-6 min a shot on 32 GB RAM. Cuts between takes still look like film editing.
+# false = every shot renders on its own and reloads the model: ~17-25 min a shot on 32 GB
+#        (measured 29 Nov 2026). Only worth it with 64 GB RAM.
+seamless_takes = true
+# also save a vertical 1080x1920 copy for Shorts/Reels: "blur", "crop" or "" (off)
+shorts = "smart"
+# make a portrait of every character and a picture of every location BEFORE rendering,
+# so faces stay the same across cuts (without it a boy can turn into a girl).
+# cast_model: zimage = free for commercial use; qwen21 = sharper but non-commercial
+auto_cast = true
+cast_model = "zimage"
+# photo people get clean close/medium/full plates (same face, film outfit, pose from the script,
+# no text), each checked against the real photos; plate_min is the ArcFace likeness a plate needs
+plates = true
+plate_min = 0.45
+plate_model = "qwen21_fast"
+# after the render every shot's faces are checked against each person's own picture; a shot
+# under face_pass gets its cause (frame / drift / duplicate / missing), its prompt rewritten by
+# the writer with the engine's full brief, and renders again: up to face_retries rounds (0 = off).
+# Only frame / duplicate / missing shots are re-rendered; drift is reported, and when most shots
+# drift the round is skipped (prompt rewrites gave no gain on drift, 5 Dec 2026)
+face_retries = 1
+face_pass = 0.35
+# Prompts are checked in code BEFORE anything renders (kino.promptcraft): the story's shot list
+# and every take's video prompts and opening image are read against rules every film needs
+# (act the line, say where people look, show the listener, no hands in close-ups, no text,
+# pacing, no camera shake); only the failing parts go back to the writer, each with its named
+# problem. Works the same for Claude and for Ollama.
+prompt_checks = true
+# write each take's prompts here before the render (through the engine's own brief) instead
+# of letting the engine write them unchecked; false = the engine writes them as before
+own_prompts = true
+prompt_rounds = 2
+# two-pass review before the render: a reviewer reads the whole story (then every shot prompt)
+# against the script and the cast sheet; only must-fix findings that quote their proof count;
+# the writer rewrites those shots and may reject a wrong finding; the changed shots are
+# reviewed once more. Works for people, animals and products. Reports in story\ and work\prompts\.
+review = true
+review_rounds = 2
+# Before any video renders, a vision model (Gemini on the free key, else Ollama qwen3-vl:8b) looks at
+# every opening frame next to each person's own picture: head count, a person twice, the wrong face,
+# text or a name on clothes, a posed portrait (hidden hands are noted only). A failing frame gets its picture prompt
+# rewritten from what was seen and is made again (kino.framecheck). Uses the engine's keyframes gate.
+frame_check = true
+# one remake per frame: a second rarely changed the verdict (5 Dec 2026)
+frame_rounds = 1
+# people's origin added to every human portrait (an empty value = whatever the script says)
+cast_people = "Pakistani"
+# TIGHT CUTS: after rendering, trim every clip to the moment its line is spoken and hard-cut
+# them together (the fast style of viral dialogue Shorts), plus an .srt caption file.
+# Uses faster-whisper on the CPU. speech_lang: "" = detect, or "ur", "hi", "en".
+tight_cuts = true
+speech_lang = ""
+# seconds kept from a shot with no speech (action or reaction shots)
+tight_silent_max = 3.0
+
+[film.video_models]
+# Which model renders each shot tier. "" = video_family above.
+# The story writer marks close-ups and big reveals as "hero" (at most ~15% of a scene).
+# setup\04-h3.ps1 sets hero to MiniMax H3 once its weights are installed:
+#   minimax_h3_singularity32  - H3 1080p, native stereo audio, ~20 min/shot on an RTX 3070
+# Put H3 on "standard" too for the best look everywhere (about 3x slower films).
+hero = ""
+standard = ""
+volume = ""
+
+[voice]
+# Dubbing: change the spoken language of a finished film (no re-render), or of your own video.
+# engine: "voicestudio" = the VoiceStudio app (Windows, OmniVoice: 600+ languages incl. Urdu). Keep the app open.
+#         "zonos"       = ZONOS3-Mini, real Urdu/Punjabi/Hindi. Runs in WSL2 (.\setup\08-voice.ps1 -Engine zonos)
+#         "chatterbox"  = Chatterbox Multilingual, Windows, Hindi but no Urdu (.\setup\08-voice.ps1 -Engine chatterbox)
+engine = "voicestudio"
+voicestudio_url = "auto"         # auto = found on every dub: backend.json, then the app's own processes (port changes on restart)
+voicestudio_wait_s = 180         # seconds a dub waits for VoiceStudio that is still starting
+voicestudio_model = "omnivoice"   # or "voxcpm2" (one reviewer found its clones closer; download it in the app first)
+zonos_url = "http://127.0.0.1:1919"
+chatterbox_python = 'E:\KinoVoice\chatterbox\Scripts\python.exe'
+duck = 0.02          # how loud the old speech stays under a new line (0.02 = -34 dB; 0.06 still let the old voice through)
+max_speedup = 1.3    # a long translated line may be sped up this much, then it is cut
+
+[auto]
+# What a run does on its own while you sleep. You get a Windows notification when a
+# film is ready, when it pauses (it then retries by itself), when it looks stuck,
+# and when it finally needs you. Every notification is also saved in the run
+# folder's notifications.log.
+notify = true
+# minutes with no progress before a "looks stuck" notification (a shot takes 5-20 min)
+stall_min = 60
+# a paused or failed run retries by itself this many times...
+max_retries = 12
+# ...waiting this many minutes between tries (Claude usage limits reset over hours)
+retry_wait_min = 20
+# on repeated failure, try these writers in turn, then the main one again (empty list = never switch)
+# gemini = free Google AI Studio key (setup\05-gemini.ps1), daily cap; skipped while no key is saved
+# ollama = free, unlimited, offline, last; runs on the CPU so it never slows a render's GPU
+fallback_writers = ["claude", "codex", "ollama"]
+
+[paths]
+projects = "projects"
+
+# ---------------------------------------------------------------------------
+# Presets: .\run.ps1 -Preset kids -Idea "..."   (style here replaces [film] style)
+# Add your own by copying a block. duration_s is the default when -Duration is not given.
+
+[presets.kids]
+genre = "family comedy"
+tone = "cute, funny, warm"
+duration_s = 30
+style = "Two or three young siblings aged 5 to 9 with distinct personalities. They whisper, bicker, plot and giggle, and react with big faces: shock, pouting, giggling fits. Short spoken lines, quick back-and-forth, one mischievous plan that goes wrong, a sweet or funny reveal at the end. Edit like a film: CUT between a wide shot of the room and close-up reaction shots of each child. Cozy home lighting. Child voices. Keep every dialogue line exactly as the script writes it, in its language (Roman Urdu or English); only when the idea gives no lines, write them in English with desi words."
+
+[presets.desi]
+genre = "desi family comedy"
+tone = "funny, warm, chaotic"
+duration_s = 30
+style = "A Pakistani family at home: Ammi, Abbu, an older sister and a younger brother. Classic desi nok-jhok: sibling fights over the TV remote, the last paratha or the phone charger, Ammi threatening with a slipper, Abbu hiding behind the newspaper, chai on the table, sofa with a crochet cover. Fast banter in short spoken lines, exaggerated reactions, everyone talks over each other, one punchline twist at the end. Edit like a sitcom: wide shot of the living room, then CUT to close-up reactions. Desi words like Ammi, Abbu, yaar, beta, uff. Keep every dialogue line exactly as the script writes it, in its language (Roman Urdu or English); only when the idea gives no lines, write them in English with desi words."
+
+[presets.ad]
+genre = "product commercial"
+tone = "premium, upbeat, clean"
+duration_s = 20
+style = "A short TV commercial. Shot 1 hooks with a relatable everyday problem; two people react to it. The product arrives as the solution in a hero shot: slow push-in, clean studio light, the product sharp and centred. Show it working with a happy reaction. Final shot: product packshot on a clean background with space for a slogan. Premium lighting, shallow depth of field, smooth camera moves, upbeat music. Dialogue in English, at most one short line per shot."
+
+[presets.mystery]
+genre = "mystery"
+tone = "eerie, cinematic"
+duration_s = 30
+style = "A strange impossible detail in the very first shot that makes the viewer ask a question. Two or three characters who react with growing fear or wonder, few spoken lines, strong atmosphere, sound design and silence. Edit like a film: CUT between wide, medium and close-up angles. A final twist shot that answers the question with a new question."
+
+[presets.talk]
+# no genre of its own: a talk can be funny or serious; the idea and Mood decide (4 Dec 2026:
+# "comedy, chatty" rode on every shot prompt of a health awareness reel)
+genre = "conversation"
+tone = "natural, warm"
+duration_s = 45
+style = "A conversation film. Every single shot has one spoken line of at most 12 words, said on camera by a named character, so the video is talking from start to end. Two or three characters talk, ask, explain and answer each other in quick back-and-forth, in the mood the idea sets; the listener visibly reacts, preferably in the next shot or over the speaker's shoulder. Mostly solo medium close-ups and over-the-shoulder shots, a side-by-side two-shot only now and then so faces and mouths are clearly visible and they clearly talk TO each other; speakers act their lines with their body and hands, not only their face. Keep the given dialogue lines exactly as written when the idea includes them."
+
+[presets.explain]
+# experts on camera: doctors, teachers, a clinic or a brand talking to the viewer
+genre = "awareness explainer"
+tone = "calm, caring, clear, trustworthy"
+duration_s = 60
+shorts = "smart"
+style = "Real experts talk to each other and then to the viewer. One spoken line per shot, said on camera by the person named, word for word as the script writes it. Medium close-ups and close-ups of the speaker, faces large and well lit, eyes visible; two people in one shot only for the greeting, a reaction that matters and the goodbye, and then preferably over the shoulder with the speaker's face large (every extra face is a face the video model can lose). Calm, steady camera (static or a slow push in). Speakers explain with open, empty hands and lean in on the important words; props (a pen, a clipboard) only when a shot uses them. The last shot: a calm, held moment of the closing speaker looking into the camera. No on-screen text, no names written on clothes or walls."
+
+[presets.kids3d]
+# the "3D cartoon kids jokes" look that trends on Pakistani Shorts; replaces the live-action [film] look
+genre = "kids comedy, 3D animated"
+tone = "cute, cheeky, warm"
+duration_s = 30
+shorts = "crop"
+look = "high-quality 3D animated family film look, soft rounded characters with big expressive eyes, bright warm colours, soft global illumination, clean stylised textures, consistent character design in every shot, smooth expressive animation"
+style = "Two or three cute young siblings aged 5 to 9 trading quick jokes and teasing each other, like a joke show: setup line, comeback, big reaction. One spoken line per shot, short and punchy. Exaggerated cartoon reactions: jaw drops, eye rolls, giggling fits. A punchline twist at the end. Cut between a two-shot and close-up reactions. Cozy Pakistani home: sofa with a crochet cover, chai, TV."

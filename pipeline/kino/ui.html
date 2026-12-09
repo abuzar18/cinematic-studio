@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinematic Studio</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e1dc;
+    --accent: #b4532a; --accent-ink: #ffffff; --good: #2f7d4f; --warn: #a86a12; --bad: #b3261e;
+    --chip: #f0ede7; --sel: #fbeee6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151515; --panel: #1f1f1f; --ink: #ececec; --muted: #9b9b9b; --line: #333;
+            --accent: #e07a4a; --accent-ink: #151515; --chip: #2a2a2a; --sel: #3a2a21; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  .pill { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--good); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; padding: 20px 24px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .steps { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .step { flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 8px; background: var(--chip); color: var(--muted); font-size: 13px; cursor: pointer; border: none; text-align: left; }
+  .step b { display: block; color: var(--ink); font-size: 14px; }
+  .step.active { background: var(--sel); outline: 2px solid var(--accent); }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .hint { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .opt { text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 12px; cursor: pointer; font: inherit; }
+  .opt:hover { border-color: var(--accent); }
+  .opt.sel { background: var(--sel); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .opt b { display: block; font-size: 15px; }
+  .opt small { color: var(--muted); display: block; margin-top: 4px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--muted); margin-top: 8px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  label .sub { font-weight: 400; color: var(--muted); font-size: 13px; }
+  input[type=text], textarea, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+  textarea { min-height: 150px; resize: vertical; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; font-size: 14px; }
+  .tab.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  input[type=range] { flex: 1; min-width: 180px; accent-color: var(--accent); }
+  .big { font-size: 20px; font-weight: 700; }
+  .est { padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 14px; }
+  .nav { display: flex; justify-content: space-between; margin-top: 22px; gap: 10px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border: none; padding: 10px 18px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 10px 16px; border-radius: 8px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .summary { display: grid; grid-template-columns: 140px minmax(0,1fr); gap: 6px 12px; font-size: 14px; }
+  .summary dt { color: var(--muted); }
+  .summary dd { margin: 0; word-break: break-word; }
+  code.cmd { display: block; margin-top: 14px; padding: 10px; border-radius: 8px; background: var(--chip); font: 12.5px Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
+  .msg.ok { display: block; background: #e6f3ea; color: #1f5a36; }
+  .msg.err { display: block; background: #fbe9e7; color: #8a1c15; }
+  @media (prefers-color-scheme: dark) { .msg.ok { background: #1d3326; color: #9fd8b0; } .msg.err { background: #3a1d1a; color: #f2a69e; } }
+  .films h2 { margin-bottom: 10px; }
+  .film { border-top: 1px solid var(--line); padding: 12px 0; }
+  .film:first-of-type { border-top: none; }
+  .film b { display: block; font-size: 14px; }
+  .film .meta { color: var(--muted); font-size: 12.5px; }
+  .bar { height: 6px; background: var(--chip); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .film .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .film .acts button { font-size: 12.5px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-weight: 400; }
+  .check input { margin-top: 4px; }
+  .hidden { display: none !important; }
+  #topbar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); transition: width .6s; z-index: 50; }
+  .taskbadge { padding: 5px 10px !important; font-size: 13px !important; border-color: var(--accent) !important; color: var(--accent) !important; font-weight: 600; }
+  .st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; margin-left: 6px; color: #fff; vertical-align: 1px; background: var(--muted); }
+  .st.running, .st.starting { background: var(--accent); } .st.done { background: var(--good); }
+  .st.failed { background: var(--bad); } .st.stopped, .st.needs { background: var(--warn); }
+  .bar.busy i { width: 30%; animation: slide 1.3s infinite linear; }
+  @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+  .task pre.log { font: 11.5px/1.4 Consolas, monospace; background: var(--chip); padding: 8px; border-radius: 6px; max-height: 200px; overflow: auto; white-space: pre-wrap; margin: 6px 0 0; }
+  .task .warn { color: var(--warn); } .task .err { color: var(--bad); }
+  .modes { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .mode { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; font-weight: 600; }
+  .mode.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 12px; }
+  .drop .row { margin-top: 6px; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .exh { margin: 14px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted, #888); }
+  .kitRow { margin: 6px 0 0; padding: 6px 10px; border: 1px dashed var(--line, #444); border-radius: 8px; }
+  .exslot .row select { width: auto; }
+  .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  details.more { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.more summary { cursor: pointer; font-weight: 600; }
+  .addrow button { margin-right: 6px; }
+  button.small { padding: 2px 8px; font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+  .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--good); color: #fff; margin-left: 6px; vertical-align: 1px; }
+  .job { font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); }
+.castrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.castchip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border:1px solid var(--line,#ddd);border-radius:999px;font-size:13px}.castchip img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+</style>
+</head>
+<body>
+<div id="topbar"></div>
+<header>
+  <h1>🎬 Cinematic Studio</h1>
+  <span class="hint" style="margin:0">Films, videos from your photos, and pictures. No commands to remember.</span>
+  <div class="pill"><button class="ghost hidden taskbadge" id="taskBadge" title="Show the tasks" onclick="$('tasksHead').scrollIntoView({ behavior: 'smooth' })"></button>
+    <span class="dot" id="engDot"></span><span id="engText">Engine: checking…</span>
+    <button class="ghost" id="engBtn" style="padding:5px 10px" onclick="startEngine()">Start engine</button>
+    <button class="ghost" style="padding:5px 10px" onclick="$('helpBox').classList.toggle('hidden')" title="What every tab and button does">❓ Help</button></div>
+</header>
+<section class="card hidden" id="helpBox" style="margin:12px 16px 0">
+  <h2>How the Studio works <button class="ghost small" style="float:right" title="Close the help" onclick="$('helpBox').classList.add('hidden')">✕ Close</button></h2>
+  <p class="hint">Hover over any button or option to see what it does.</p>
+  <div class="two">
+    <div><h4 class="exh">🎬 Make a film</h4><p class="hint">Four steps: pick a type (comedy, ad, mystery…), give the story (a short idea, a saved script or your own script with dialogue), choose length, language and models, then review and Start. The film renders on your PC; follow it under Tasks.</p>
+      <h4 class="exh">⚡ Quick video</h4><p class="hint">One box: say what should happen. Add yourself, a place or a product photo if you like; everything else is under More options.</p>
+      <h4 class="exh">📺 Series</h4><p class="hint">A show with episodes. Plan the season once, then Make next episode: the same people, places and story memory come back every time. A series can have its own brand kit and extras.</p></div>
+    <div><h4 class="exh">🖼 Make a picture</h4><p class="hint">A still picture from a description, optionally following your photo. "What is the picture for" leaves room for text you add later (thumbnail, poster).</p>
+      <h4 class="exh">🎙 Brand, voices &amp; tools</h4><p class="hint">Brand kits (yours and your clients'), your voices for dubbing, dubbing your own video, and a vertical copy of any video.</p>
+      <h4 class="exh">Extras and brand kits</h4><p class="hint">Watermark, end card with your channel icon, subtitles, hook words, music, covers and posting text go on a copy named …_post.mp4; the film itself never changes. A brand kit is a saved set of them: pick one per video, or none.</p></div>
+  </div>
+  <h4 class="exh">My films (right side)</h4>
+  <p class="hint">▶ Watch / Fast cut / Full film play the video. ✨ Extras adds or changes extras (and can add a brand kit). 🗣 Language dubs it into another language. ⏵ Resume carries on a stopped film. 📁 Folder opens its files. Tasks above it shows everything running, with Stop and Run again.</p>
+</section>
+
+<main>
+<section class="card">
+  <nav class="modes">
+    <button class="mode sel" data-mode="film" onclick="setMode('film')">🎬 Make a film</button>
+    <button class="mode" data-mode="series" onclick="setMode('series')">📺 Series</button>
+    <button class="mode" data-mode="photos" onclick="setMode('photos')">⚡ Quick video</button>
+    <button class="mode" data-mode="image" onclick="setMode('image')">🖼 Make a picture</button>
+    <button class="mode" data-mode="voices" onclick="setMode('voices')">🎙 Brand, voices &amp; tools</button>
+  </nav>
+
+  <!-- ===================== VIDEO FROM MY PHOTOS ===================== -->
+  <div id="modePhotos" class="hidden">
+    <h2>Quick video</h2>
+    <p class="hint">Say what should happen and press start. Photos are optional: add yourself, a place or any object and it shows up in the video as it really looks.</p>
+    <label>What should happen? <span class="sub">(one line, or a full script with dialogue)</span></label>
+    <textarea id="pIdea" placeholder="A man walks into a busy chai dhaba at night, orders a cup, takes the first sip and smiles. Rain outside."></textarea>
+    <label>Continues an earlier film <span class="sub">(optional)</span></label>
+    <select id="pAfter" class="afterPick"><option value="">No, a new story</option></select>
+    <div class="two">
+      <div><label>Spoken language</label><select id="pLanguage"></select></div>
+      <div><label>Length</label><div class="row"><input type="range" id="pDur" min="5" max="180" step="5" value="20" oninput="updPDur()"><span class="big" id="pDurTxt"></span></div></div>
+    </div>
+
+    <label>Add photos <span class="sub">(optional)</span></label>
+    <div class="row addrow">
+      <button class="ghost" onclick="addPerson('pp')">＋ Person / me</button>
+      <button class="ghost" onclick="$('placeFiles').click()">＋ Place</button>
+      <button class="ghost" onclick="$('productFiles').click()">＋ Object / product</button>
+    </div>
+    <input type="file" id="placeFiles" class="hidden" accept=".png,.jpg,.jpeg,.webp" multiple onchange="pickPhotos('place')">
+    <input type="file" id="productFiles" class="hidden" accept=".png,.jpg,.jpeg,.webp" multiple onchange="pickPhotos('product')">
+    <div class="peopleSlot" data-px="pp"></div>
+    <label class="check"><input type="checkbox" id="ppPlates" checked> Make clean pictures of each person first (same face, the film's outfit and poses, no text on clothes)</label>
+    <div class="drop hidden" id="placeBox" style="margin-top:10px">
+      <div class="row" style="justify-content:space-between"><b>Place</b><button class="ghost small" onclick="clearPhotos('place')">remove</button></div>
+      <div class="thumbs" id="placeThumbs"></div>
+      <div class="two"><div><label>Name <span class="sub">(optional)</span></label><input type="text" id="placeName" placeholder="my shop"></div>
+      <div><label>Note <span class="sub">(optional)</span></label><input type="text" id="placeDesc" placeholder="small bakery counter, morning light"></div></div>
+    </div>
+    <div class="drop hidden" id="productBox" style="margin-top:10px">
+      <div class="row" style="justify-content:space-between"><b>Object / product</b><button class="ghost small" onclick="clearPhotos('product')">remove</button></div>
+      <div class="thumbs" id="productThumbs"></div>
+      <div class="two"><div><label>Name <span class="sub">(optional)</span></label><input type="text" id="pProductName" placeholder="my guitar / Fizzo Cola"></div>
+      <div><label>Use it</label><select id="pItemMode"><option value="object">Just in the story</option><option value="ad">As an ad for it</option></select></div></div>
+    </div>
+
+    <details class="more" id="pMore">
+      <summary>More options <span class="sub" id="pMoreNote"></span></summary>
+      <div class="two">
+        <div><label>Style</label><select id="pPreset"></select></div>
+        <div><label>Title <span class="sub">(for file names)</span></label><input type="text" id="pTitle" placeholder="from the first line"></div>
+        <div><label>Normal shots model</label><select id="pVideoModel" onchange="updPDur()"></select></div>
+        <div><label>Close-ups model</label><select id="pCloseupModel" onchange="updPDur()"></select></div>
+        <div><label>Vertical copy (Shorts / Reels)</label><select id="pShorts"><option value="">Default</option><option value="smart">Follow the faces (fills the screen)</option><option value="crop">Fill the phone screen</option><option value="blur">Whole picture, blurred sides</option><option value="off">None</option></select></div>
+        <div><label>Who writes the story</label><select id="pStoryWriter"></select></div>
+        <div><label>Genre <span class="sub">(optional)</span></label><input type="text" id="pGenre" placeholder="comedy, thriller..."></div>
+        <div><label>Mood <span class="sub">(optional)</span></label><input type="text" id="pTone" placeholder="warm, funny, tense..."></div>
+      </div>
+      <label class="check"><input type="checkbox" id="pNoStyle"> Use my words only (skip the built-in film rules)</label>
+    </details>
+    <details class="more" id="pExtrasMore">
+      <summary>Extras: banners, side picture, subtitles, text, music, cover <span class="sub">(added after the video is made)</span></summary>
+      <div class="extrasSlot" data-px="px"></div>
+    </details>
+
+    <div class="est" id="pEstTxt" style="margin-top:12px"></div>
+    <div class="nav"><span></span><button class="primary" id="pStartBtn" onclick="startPhotos()">▶ Make the video</button></div>
+    <div class="msg" id="pMsg"></div>
+  </div>
+
+  <!-- ===================== SERIES ===================== -->
+  <div id="modeSeries" class="hidden">
+    <h2>Series</h2>
+    <p class="hint">One show, many episodes (for example 1.5 minutes each for YouTube). The same people come back with the same faces and names, and every episode knows what happened before.</p>
+    <div class="row"><select id="seriesPick" onchange="drawSeries()" style="flex:1"></select>
+      <button class="ghost" onclick="$('seriesNew').classList.toggle('hidden')">＋ New series</button></div>
+
+    <div id="seriesNew" class="drop hidden" style="margin-top:10px">
+      <label>Name of the show</label><input type="text" id="snTitle" placeholder="Ghar Ki Baatein">
+      <label>What is it about? <span class="sub">(who is in it, where, what kind of stories)</span></label>
+      <textarea id="snPremise" placeholder="A Lahore family of five: strict but funny Ammi, lazy Abbu, and three kids who always plot against each other. Every episode one small household fight turns into a big comedy."></textarea>
+      <div class="two">
+        <div><label>Spoken language</label><select id="snLanguage"></select></div>
+        <div><label>Style</label><select id="snPreset"></select></div>
+        <div><label>Episode length</label><select id="snLen"><option value="60">1 minute</option><option value="90" selected>1.5 minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="createSeries()">Create series</button><span class="hint" id="snMsg" style="margin:0"></span></div>
+    </div>
+
+    <div id="seriesBody"></div>
+  </div>
+
+  <!-- ===================== MAKE A PICTURE ===================== -->
+  <div id="modeImage" class="hidden">
+    <h2>Make a picture</h2>
+    <p class="hint">Straight from the Image Studio: a thumbnail, a poster, a scene, or you in a new place (pick a Qwen-Image model and add your photo).</p>
+    <label>Describe the picture</label>
+    <textarea id="imgPrompt" style="min-height:110px" placeholder="Photorealistic portrait of a Pakistani grandmother laughing on a sofa, warm evening light, 35mm film still"></textarea>
+    <div class="two">
+      <div><label>Model</label><select id="imgModel" onchange="imgModelNote()"></select><div class="hint" id="imgModelNote" style="margin-top:4px"></div></div>
+      <div><label>Shape</label><select id="imgSize">
+        <option value="vertical">Vertical 9:16 (Shorts, thumbnails)</option>
+        <option value="portrait">Portrait 2:3</option>
+        <option value="square">Square</option>
+        <option value="landscape">Landscape 16:9</option></select></div>
+    </div>
+    <div class="two">
+      <div><label>How many</label><select id="imgCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div><label>Follow my photo <span class="sub">(optional, up to 4; the first one is the person)</span></label>
+        <input type="file" id="refFiles" multiple accept=".png,.jpg,.jpeg,.webp" onchange="pickPhotos('ref')"><div class="thumbs" id="refThumbs"></div></div>
+    </div>
+    <div class="two">
+      <div><label>How closely to follow the photo</label><select id="imgFollow">
+        <option value="close" selected>Close: same face, hair, age and gender</option>
+        <option value="exact">Exact: also the same clothes, change nothing about the person</option>
+        <option value="loose">Loose: just inspired by the photo</option></select>
+        <div class="hint" style="margin-top:4px">Works with Qwen-Image (picked for you when you add a photo). Say who goes where, e.g. "the man from my photo stands on the left, a girl in a red dress on the right".</div></div>
+      <div><label>What is the picture for</label><select id="imgPurpose">
+        <option value="">Just as I describe it</option>
+        <option value="clean">Clean: no text or logo, I add my branding later</option>
+        <option value="cover">Video thumbnail: big subject on one side, room for big words</option>
+        <option value="poster">Poster / ad: room at the top and bottom for a title and details</option></select>
+        <div class="hint" style="margin-top:4px">Adds a line to your description so the picture leaves room for text and logos you add later (the picture models draw letters badly).</div></div>
+    </div>
+    <div class="nav"><button class="ghost" onclick="openPath(S.imgFolder)">📁 Pictures folder</button><button class="primary" id="imgBtn" onclick="makeImage()">🖼 Make picture</button></div>
+    <div class="msg" id="imgMsg"></div>
+    <div id="imgJobs"></div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <!-- ===================== VOICES & DUBBING ===================== -->
+  <div id="modeVoices" class="hidden">
+    <h2>Brand kits</h2>
+    <p class="hint">A brand kit is a saved set of extras: a watermark picture and @handle, the channel icon end card, subtitles style, music… Keep one for your channel and one for each client you make videos for. Nothing is added unless you ask: pick a kit in a video's <b>Extras</b> box (or <b>No brand kit</b>), or tick <b>Use for new videos by default</b> on one kit. A series can have its own kit, and on a finished film ✨ Extras can add one.</p>
+    <div class="two">
+      <div><label>Kit</label><select id="bkPick" onchange="drawBrand(this.value)" title="Pick a kit to change it, or start a new one"></select></div>
+      <div><label>Name <span class="sub">(your channel, or the client's name)</span></label><input type="text" id="bkName" maxlength="60" placeholder="Dr Rabia clinic"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="bkDefault"> Use for new videos by default <span class="sub">(only one kit can be the default; untick it and videos get no kit unless you pick one)</span></label>
+    <div id="bkBox"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" onclick="saveBrand()" title="Save this kit's settings and pictures">Save kit</button>
+      <button class="ghost" id="bkRemove" onclick="removeBrand()" title="Take this kit off the list. Its files are moved to brand\.removed, not deleted, and films made with it keep their copies">Remove kit</button>
+      <span class="hint" id="bkMsg" style="margin:0"></span></div>
+
+    <h2 style="margin-top:18px">Voices &amp; dubbing</h2>
+    <p class="hint">Add your voice once (10-30 s of clear talking, no music). It needs no training: the voice engine copies it from the sample. Then use it to dub a finished film (🗣 Language in My films) or your own video below.</p>
+    <div class="est" id="voiceEngine">Checking the voice engine…</div>
+
+    <h2 style="margin-top:18px">My voices</h2>
+    <div class="two">
+      <div><label>Name</label><input type="text" id="voiceName" placeholder="me"></div>
+      <div><label>Recording <span class="sub">(any audio or video file)</span></label><input type="file" id="voiceFile" accept="audio/*,video/*"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" id="recBtn" onclick="toggleRecord()">⏺ Record from microphone</button>
+      <button class="primary" onclick="addVoice()">Save voice</button>
+      <span class="hint" id="voiceMsg" style="margin:0"></span>
+    </div>
+    <div id="voiceList" style="margin-top:10px"></div>
+
+    <h2 style="margin-top:22px">Dub my own video</h2>
+    <p class="hint">A video of you talking. It is transcribed, translated, spoken again in your voice in the new language, and saved next to the original with both languages inside.</p>
+    <input type="file" id="ownVideo" accept="video/*">
+    <div class="two">
+      <div><label>New language</label><select id="ownLang"></select></div>
+      <div><label>Voice</label><select id="ownVoice"></select></div>
+    </div>
+    <div class="nav"><button class="ghost" onclick="openPath(S.dubbedFolder)">📁 Dubbed videos</button><button class="primary" id="ownBtn" onclick="dubOwnVideo()">🗣 Dub my video</button></div>
+    <div class="msg" id="ownMsg"></div>
+
+    <h2 style="margin-top:22px">Vertical copy of any video</h2>
+    <p class="hint">Turns any landscape video into 1080x1920 for Shorts, Reels and TikTok. Films made here get this automatically.</p>
+    <input type="file" id="vertVideo" accept="video/*">
+    <div class="two"><div><label>How</label><select id="vertMode"><option value="smart">Follow the faces: fill the screen, two people one above the other</option><option value="blur">Whole picture, blurred sides</option><option value="crop">Fill the phone screen (cuts the sides)</option></select></div></div>
+    <div class="nav"><button class="ghost" onclick="openPath(S.verticalFolder)">📁 Vertical videos</button><button class="primary" id="vertBtn" onclick="makeVertical()">📱 Make vertical copy</button></div>
+    <div class="msg" id="vertMsg"></div>
+  </div>
+
+  <!-- ===================== MAKE A FILM (4 steps) ===================== -->
+  <div id="modeFilm">
+  <nav class="steps" id="steps"></nav>
+
+  <!-- STEP 1 -->
+  <div class="pane" data-step="1">
+    <h2>1. What do you want to make?</h2>
+    <p class="hint">Each type has its own style of story, filming and length. You can change the length in step 3.</p>
+    <div class="grid" id="presetGrid"></div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="pane hidden" data-step="2">
+    <h2>2. The story</h2>
+    <p class="hint">A short idea is enough: the writer creates characters, scenes, shots and dialogue. Use a script when you want exact lines: they are kept word for word. Pick the spoken language in step 3.</p>
+    <div class="tabs">
+      <button class="tab sel" data-tab="idea" onclick="setTab('idea')">Short idea</button>
+      <button class="tab" data-tab="file" onclick="setTab('file')">Saved script</button>
+      <button class="tab" data-tab="new" onclick="setTab('new')">Write a new script</button>
+    </div>
+    <div data-tabpane="idea">
+      <label>Idea <span class="sub">(1-3 sentences: who, what happens, the twist)</span></label>
+      <textarea id="idea" placeholder="Ammi asks who ate the last paratha. The brother and sister blame each other while Abbu hides crumbs in his moustache."></textarea>
+    </div>
+    <label>Continues an earlier film <span class="sub">(optional: part 2, next episode)</span></label>
+    <select id="after" class="afterPick"><option value="">No, a new story</option></select>
+    <div class="hint" style="margin-top:4px">The writer gets that film's prompts and people, so the same characters come back and the story carries on.</div>
+    <label>Real people from photos <span class="sub">(optional, up to 3: they play themselves, no made-up faces)</span></label>
+    <div class="row addrow"><button class="ghost" onclick="addPerson('fp')">＋ Person</button></div>
+    <div class="peopleSlot" data-px="fp"></div>
+    <label class="check"><input type="checkbox" id="fpPlates" checked> Make clean pictures of each person first (same face, the film's outfit and poses, no text on clothes)</label>
+    <div data-tabpane="file" class="hidden">
+      <label>Script from the stories folder</label>
+      <select id="storyFile" onchange="previewStory()"></select>
+      <textarea id="storyPreview" readonly style="margin-top:10px;min-height:200px"></textarea>
+    </div>
+    <div data-tabpane="new" class="hidden">
+      <label>Script name</label>
+      <input type="text" id="newName" placeholder="ammi-ka-remote">
+      <label>Script <span class="sub">(scenes, actions, one short line per character per shot)</span></label>
+      <textarea id="newText" style="min-height:240px" placeholder="Title: ...&#10;Setting: ...&#10;Characters:&#10;- Ammi (45), strict but loving...&#10;&#10;Scene 1 - ...&#10;Ammi: &quot;Yeh paratha kis ne khaya?&quot;"></textarea>
+      <div class="row" style="margin-top:8px"><button class="ghost" onclick="insertTemplate()">Insert template</button><button class="ghost" onclick="saveStory()">Save script</button><span class="hint" id="saveMsg" style="margin:0"></span></div>
+      <p class="hint" style="margin-top:10px">Tips: give every character an age and look. Write each line as <i>Name (emotion): "line"</i>, 10 words or fewer. Lines stay in the language you write them in (Roman Urdu, Hindi or English). Leave out "4K" and "9:16": the studio makes the vertical version itself.</p>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="pane hidden" data-step="3">
+    <h2>3. Options</h2>
+    <p class="hint">Defaults are fine. Longer films take longer to render.</p>
+    <div class="row" style="align-items:center;gap:10px"><b>Real people from photos:</b>
+      <span id="fpSummary" class="hint" style="margin:0">none</span>
+      <button class="ghost small" onclick="jump(2); $('fpP0Box').scrollIntoView({block: 'center'})">Add or change (step 2)</button></div>
+    <label>Length</label>
+    <div class="row"><input type="range" id="dur" min="10" max="180" step="5" oninput="updDur()"><span class="big" id="durTxt"></span></div>
+    <div class="est" id="estTxt" style="margin-top:8px"></div>
+
+    <label>Film title <span class="sub">(optional, for file names)</span></label>
+    <input type="text" id="title" placeholder="Mano Billi Ka Case">
+
+    <div id="adProductBox" class="hidden">
+      <label>Product photos <span class="sub">(a folder inside products\ with 1-4 clear photos)</span></label>
+      <select id="product"></select>
+      <label>Product name</label>
+      <input type="text" id="productName" placeholder="Fizzo Cola">
+    </div>
+
+    <label>Vertical version for Shorts / Reels</label>
+    <select id="shortsMode">
+      <option value="">Automatic for this type</option>
+      <option value="smart">Follow the faces (fills the screen; two people one above the other)</option>
+      <option value="crop">Full screen (crops the sides, best for close-ups and dialogue)</option>
+      <option value="blur">Whole picture on a blurred background (nothing cut off)</option>
+      <option value="off">None, landscape only</option>
+    </select>
+
+    <label>Dialogue language <span class="sub">(what the people speak)</span></label>
+    <select id="language" onchange="drawSteps()"></select>
+
+    <div class="two">
+      <div><label>Normal shots model</label><select id="videoModel" onchange="updDur()"></select></div>
+      <div><label>Close-ups model</label><select id="closeupModel" onchange="updDur()"></select></div>
+    </div>
+
+    <div class="two">
+      <div><label>Who writes the story and dialogue</label><select id="storyWriter"></select></div>
+      <div><label>Who writes the shot prompts</label><select id="writer"></select></div>
+    </div>
+
+    <label>Extras</label>
+    <label class="check"><input type="checkbox" id="checkpoints"> Stop for my approval after the story and first frames (otherwise fully automatic)</label>
+    <label class="check"><input type="checkbox" id="storyOnly"> Only write the story now, render later</label>
+    <details class="more">
+      <summary>Advanced</summary>
+      <div class="two">
+        <div><label>Genre <span class="sub">(overrides the type)</span></label><input type="text" id="genre" placeholder="comedy, thriller..."></div>
+        <div><label>Mood <span class="sub">(overrides the type)</span></label><input type="text" id="tone" placeholder="warm, funny, tense..."></div>
+      </div>
+      <label class="check"><input type="checkbox" id="noStyle"> Use my words only (skip the built-in film rules and the type's notes)</label>
+    </details>
+    <details class="more">
+      <summary>Extras: banners, side picture, subtitles, text, music, cover <span class="sub">(added after the film is made)</span></summary>
+      <div class="extrasSlot" data-px="fx"></div>
+    </details>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="pane hidden" data-step="4">
+    <h2>4. Review and start</h2>
+    <p class="hint">Check everything, then press Start. If the engine is off, it is started for you. A window opens and shows progress; you get a Windows notification when the film is ready.</p>
+    <dl class="summary" id="summary"></dl>
+    <code class="cmd" id="cmd"></code>
+    <div class="msg" id="startMsg"></div>
+  </div>
+
+  <div class="nav">
+    <button class="ghost" id="backBtn" onclick="go(-1)">← Back</button>
+    <button class="primary" id="nextBtn" onclick="go(1)">Next →</button>
+  </div>
+  </div>
+</section>
+
+<aside class="card films">
+  <div class="row" style="justify-content:space-between" id="tasksHead"><h2>Tasks</h2><button class="ghost" style="padding:4px 10px" onclick="clearTasks()" title="Remove finished, failed and stopped tasks from this list (their files stay)">Clear finished</button></div>
+  <div id="tasks"><p class="hint">Loading…</p></div>
+  <div class="row" style="justify-content:space-between"><h2>My films</h2><button class="ghost" style="padding:4px 10px" onclick="loadRuns(true)">Refresh</button></div>
+  <div id="films"><p class="hint">Loading…</p></div>
+  <details class="more" id="historyBox" ontoggle="if (this.open) loadHistory()">
+    <summary>Recent prompts <span class="sub">(everything you asked for, newest first)</span></summary>
+    <div id="history"><p class="hint">Loading…</p></div>
+  </details>
+</aside>
+</main>
+
+<script>
+const S = { step: 1, preset: null, tab: "idea", opts: null, mode: "film", uploads: {}, upTicket: {}, imgFolder: "", imgTimer: null };
+const STEPS = ["What", "Story", "Options", "Start"];
+const $ = (id) => document.getElementById(id);
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  if (body && /^\/api\/(start|resume|dub|dub-video|shorts-video|jobs\/)/.test(path)) setTimeout(loadJobs, 700);  // show it under Tasks at once
+  return j;
+}
+
+function drawSteps() {
+  $("steps").innerHTML = STEPS.map((t, i) =>
+    `<button class="step ${S.step === i + 1 ? "active" : ""}" onclick="jump(${i + 1})"><b>${i + 1}. ${t}</b>${stepNote(i + 1)}</button>`).join("");
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("hidden", +p.dataset.step !== S.step));
+  if ($("fpSummary") && $("fpP0Box")) {
+    const ppl = peopleReq("fp", true);
+    $("fpSummary").textContent = ppl.length ? ppl.map(x => (x.name || "no name yet") + (x.upload ? " ✓ photos" : " (no photos yet)")).join(", ") : "none: the writer makes up everyone";
+  }
+  $("backBtn").disabled = S.step === 1;
+  $("nextBtn").textContent = S.step === 4 ? "▶ Start film" : "Next →";
+}
+function stepNote(n) {
+  if (n === 1) return S.preset ? S.preset.title : "pick a type";
+  if (n === 2) return S.tab === "file" ? ($("storyFile").value || "pick a script") : S.tab === "new" ? "new script" : (($("idea").value.trim().slice(0, 22)) || "write an idea");
+  if (n === 3) return `${$("dur").value || "-"} s${$("language").value ? " · " + $("language").value : ""}`;
+  return "review";
+}
+
+function jump(n) { if (n > 1 && !S.preset) { pickPreset(S.opts.presets[0]); } S.step = n; if (n === 4) review(); drawSteps(); }
+async function go(d) {
+  if (S.step === 4 && d > 0) return start();
+  if (S.step === 2 && d > 0) {
+    if (S.tab === "new") { if (!(await saveStory())) return; }
+    if (S.tab === "idea" && !$("idea").value.trim()) return alert("Write a short idea first.");
+  }
+  jump(Math.min(4, Math.max(1, S.step + d)));
+}
+
+function pickPreset(p) {
+  S.preset = p;
+  document.querySelectorAll("#presetGrid .opt").forEach(b => b.classList.toggle("sel", b.dataset.id === p.id));
+  $("dur").value = p.duration; updDur();
+  $("adProductBox").classList.toggle("hidden", p.id !== "ad");
+  drawSteps();
+}
+
+function setTab(t) {
+  S.tab = t;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("sel", b.dataset.tab === t));
+  document.querySelectorAll("[data-tabpane]").forEach(p => p.classList.toggle("hidden", p.dataset.tabpane !== t));
+  if (t === "file") previewStory();
+  drawSteps();
+}
+
+async function previewStory() {
+  const f = $("storyFile").value;
+  if (!f) { $("storyPreview").value = "No scripts yet. Write one in the next tab."; return; }
+  try { $("storyPreview").value = (await api("/api/story?name=" + encodeURIComponent(f))).text; } catch (e) { $("storyPreview").value = e.message; }
+}
+
+const TEMPLATE = `Title: Barish Aur Shaadi
+Length: 30 seconds, one scene, cute kids comedy.
+Setting: Heavy rain on a narrow street in an old neighbourhood, puddles, warm shop lights, soft evening light.
+Characters:
+- Riya (girl, 2 years old), big curious eyes, chubby cheeks, wet curly hair, cream dress with a maroon border.
+- Aarav (boy, 2 years old), confident little grin, light blue full-sleeve shirt tucked into black trousers.
+
+Scene 1 - In the rain
+The two toddlers stand together in the rain, splashing in a puddle.
+Riya (curious): "Tumko barish kaisi lagti hai?"
+Aarav (smiling, confident): "Shaadi ke jaisi."
+Riya looks shocked, eyebrows up, mouth open.
+Riya (surprised): "Shaadi ke jaise? Wo kaise?"
+Aarav laughs softly, perfect comic timing.
+Aarav (laughing): "Shuru mein maza, baad mein wahi kich kich!"
+Riya freezes for a second, then bursts out laughing. Aarav laughs too.
+Final shot: both jump in the puddle together, water splashing everywhere.
+
+Rules: one short line per shot, natural Hindi exactly as written, expressive faces.`;
+function insertTemplate() {
+  if ($("newText").value.trim() && !confirm("Replace what you wrote with the template?")) return;
+  $("newText").value = TEMPLATE; $("newName").value = $("newName").value || "barish-aur-shaadi";
+}
+
+async function saveStory() {
+  try {
+    const j = await api("/api/save-story", { name: $("newName").value || "my-story", text: $("newText").value });
+    $("saveMsg").textContent = "Saved as stories\\" + j.file;
+    await loadOptions(j.file);
+    setTab("file");
+    return true;
+  } catch (e) { $("saveMsg").textContent = "⚠ " + e.message; return false; }
+}
+
+async function updDur() {
+  const d = +$("dur").value;
+  $("durTxt").textContent = `${d} s`;
+  try {
+    const e = await api("/api/estimate", { duration: d, video_model: $("videoModel").value, closeup_model: $("closeupModel").value });
+    const h = Math.floor(e.minutes / 60), m = e.minutes % 60;
+    $("estTxt").textContent = `${e.shots} shots · about ${h ? h + " h " : ""}${m} min to render (casting included). Good to run overnight if over 1 hour.`;
+  } catch (_) {}
+  drawSteps();
+}
+
+function request() {
+  const r = { preset: S.preset ? S.preset.id : "", duration: +$("dur").value, writer: $("writer").value,
+              shorts_mode: $("shortsMode").value, language: $("language").value, story_writer: $("storyWriter").value,
+              video_model: $("videoModel").value, closeup_model: $("closeupModel").value,
+              title: $("title").value, checkpoints: $("checkpoints").checked, story_only: $("storyOnly").checked,
+              genre: $("genre").value.trim(), tone: $("tone").value.trim(), no_style: $("noStyle").checked,
+              after: $("after").value, extras: extrasReq("fx"), people: peopleReq("fp"), no_plates: !$("fpPlates").checked };
+  if (S.tab === "idea") r.idea = $("idea").value; else r.story_file = $("storyFile").value;
+  if (S.preset && S.preset.id === "ad") { r.product = $("product").value; r.product_name = $("productName").value; }
+  return r;
+}
+
+async function review() {
+  const r = request();
+  const rows = [
+    ["Type", S.preset ? `${S.preset.title} (${S.preset.look})` : "-"],
+    ["Story", r.idea ? r.idea : ("stories\\" + (r.story_file || "-"))],
+    ["Continues", r.after ? selText("after") : "no, a new story"],
+    ["Real people", peopleSummary(r.people)],
+    ["Length", `${r.duration} s`],
+    ["Title", r.title || "from the story"],
+    ["Language", r.language || "as the script is written"],
+    ["Story writer", r.story_writer || `${S.opts.story_writer || S.opts.default_writer} (default)`],
+    ["Prompt writer", r.writer || `${S.opts.default_writer} (default)`],
+    ["Normal shots", selText("videoModel")],
+    ["Close-ups", selText("closeupModel")],
+    ["Approvals", r.checkpoints ? "stops for you" : "none, fully automatic"],
+    ["Vertical", { "": "automatic for this type", smart: "follow the faces", crop: "full screen", blur: "whole picture, blurred sides", off: "none" }[r.shorts_mode]],
+    ["Extras", extrasText(r.extras)],
+  ];
+  if (r.product !== undefined) rows.push(["Product", (r.product || "no folder chosen") + (r.product_name ? ` - ${r.product_name}` : "")]);
+  $("summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  try { $("cmd").textContent = "Same film from PowerShell:\n" + (await api("/api/command", r)).command; }
+  catch (e) { $("cmd").textContent = "⚠ " + e.message; }
+}
+
+async function start() {
+  const m = $("startMsg");
+  try {
+    $("nextBtn").disabled = true;
+    m.className = "msg ok";
+    m.textContent = $("engDot").classList.contains("on")
+      ? "Starting your film…"
+      : "Starting the engine first (a black window opens, about 1-2 minutes), then your film…";
+    const bad = peopleProblem("fp");
+    if (bad) throw new Error(bad);
+    await waitUploads();
+    await api("/api/start", request());
+    m.className = "msg ok"; m.textContent = "Started! Follow it under Tasks on the right (a window with the full log opens too). The film appears in My films when it is ready.";
+    setTimeout(loadRuns, 3000);
+  } catch (e) { m.className = "msg err"; m.textContent = "Could not start: " + e.message; }
+  finally { $("nextBtn").disabled = false; }
+}
+
+async function startEngine() {
+  try { await api("/api/start-engine", {}); $("engText").textContent = "Engine: starting (about 1 min)…"; setTimeout(loadRuns, 15000); }
+  catch (e) { alert(e.message); }
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+// a value inside onclick='...': a film called "Ammi's Remote" closed the quote and broke its buttons
+function A(v) { return esc(JSON.stringify(v)); }
+
+async function openPath(p) { try { await api("/api/open", { path: p }); } catch (e) { alert(e.message); } }
+async function resumeFilm(f) { try { await api("/api/resume", { folder: f }); alert("Resumed in a new window."); setTimeout(loadRuns, 3000); } catch (e) { alert(e.message); } }
+async function stopFilm(f) {
+  if (!confirm("Stop what is running on this film? Shots and spoken lines made so far are kept; Resume or Run again carries on later.")) return;
+  try { await api("/api/stop", { folder: f }); } catch (e) { alert("Not fully stopped: " + e.message); }
+  S.forceTasks = true; setTimeout(loadRuns, 1500); setTimeout(loadJobs, 1500);
+}
+function selText(id) { const s = $(id); return s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : "-"; }
+
+const STAGE = { created: "starting", story: "story written", cast: "cast ready", rendering: "rendering", assembled: "ready" };
+async function loadRuns(force) {
+  if (!force && document.querySelector(".dubbox:not(.hidden)")) return;   // don't wipe an open Language panel
+  try {
+    const j = await api("/api/runs");
+    S.runs = j.runs;
+    fillAfter();
+    $("engDot").classList.toggle("on", j.engine_up);
+    $("engText").textContent = j.engine_up ? "Engine: running" : "Engine: off";
+    $("engBtn").classList.toggle("hidden", j.engine_up);
+    $("films").innerHTML = j.runs.length ? j.runs.map(f => {
+      const done = f.stage === "assembled";
+      const left = f.remaining != null && !done ? ` · ${f.remaining} shots left, ~${f.eta_min} min` : "";
+      const best = f.shorts || f.tight || f.master;
+      const canResume = !f.running && (!done || f.can_finish);
+      const post = (f.posts || []).find(p => /_shorts_post\.mp4$/i.test(p)) || (f.posts || [])[0];
+      return `<div class="film"><b>${esc(f.title)}${f.running ? '<span class="badge">running</span>' : ""}</b>
+        <div class="meta">${STAGE[f.stage] || f.stage}${left} · writer ${esc(f.writer || "-")}${f.language ? " · " + esc(f.language) : ""}</div>
+        ${done ? '<div class="bar"><i style="width:100%"></i></div>' : ""}
+        <div class="acts">
+          ${best ? `<button onclick='openPath(${A(best)})'>▶ Watch${f.shorts ? " Short" : ""}</button>` : ""}
+          ${post ? `<button title="The copy with your banners, side picture, subtitles, text and music" onclick='openPath(${A(post)})'>▶ With extras</button>` : ""}
+          ${(f.covers || []).map((c, i) => `<button title="Cover picture to upload as the thumbnail" onclick='openPath(${A(c)})'>🖼 Cover${f.covers.length > 1 ? (/_vertical/.test(c) ? " 9:16" : " 16:9") : ""}</button>`).join("")}
+          ${f.posting ? `<button title="Title, description and hashtags to paste when you upload" onclick='openPath(${A(f.posting)})'>📝 Posting text</button>` : ""}
+          ${f.tight ? `<button onclick='openPath(${A(f.tight)})'>Fast cut</button>` : ""}
+          ${f.master ? `<button onclick='openPath(${A(f.master)})'>Full film</button>` : ""}
+          <button onclick='openPath(${A(f.folder_path)})'>📁 Folder</button>
+          ${canResume ? `<button onclick='resumeFilm(${A(f.folder)})' title="${done ? "Make the missing fast cut / vertical copy" : "Carry on from where it stopped"}">⏵ ${done ? "Finish fast cut" : "Resume"}</button>` : ""}
+          ${f.running && !done ? `<button onclick='stopFilm(${A(f.folder)})'>⏹ Stop</button>` : ""}
+          ${done && !f.running ? `<button onclick='openDub(${A(f.folder)})'>🗣 Language</button>` : ""}
+          ${done && !f.running ? `<button title="Start/end pictures, subtitles, text on screen, logo" onclick='openExtras(${A(f.folder)})'>✨ Extras</button>` : ""}
+          ${Object.entries(f.dubs || {}).map(([l, p]) => `<button title="Play the ${esc(l)} version" onclick='openPath(${A(p)})'>▶ ${esc(l)}</button>`).join("")}
+          ${f.multi_audio ? `<button title="One file, every language as its own audio track" onclick='openPath(${A(f.multi_audio)})'>All languages</button>` : ""}
+        </div><div class="dubbox hidden" id="dub-${esc(f.folder)}">
+        </div><div class="dubbox hidden" id="ext-${esc(f.folder)}"></div></div>`;
+    }).join("") : '<p class="hint">No films yet.</p>';
+  } catch (e) { $("films").innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; }
+}
+
+function fillAfter() {
+  document.querySelectorAll(".afterPick").forEach(sel => {
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">No, a new story</option>' + (S.runs || []).map(f =>
+      `<option value="${esc(f.folder)}">${esc(f.title)} · ${esc(f.folder.slice(0, 13))}</option>`).join("");
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+  });
+}
+
+// ---- prompt history -----------------------------------------------------------------
+const KIND = { film: "Film", quick: "Video", picture: "Picture", dub: "Language", "dub-video": "Dub my video", series: "Series" };
+async function loadHistory() {
+  try {
+    const list = (await api("/api/history")).prompts;
+    S.history = list;
+    $("history").innerHTML = list.length ? list.map((h, i) => {
+      const title = (S.runs || []).find(f => f.folder === h.film);
+      const where = h.film ? (title ? title.title : h.film) : (h.video || "");
+      return `<div class="film task"><b>${esc(KIND[h.kind] || h.kind)}<span class="st">${esc(h.when || "")}</span></b>
+        <div class="meta">${where ? esc(where) + " · " : ""}${h.after ? "continues " + esc(h.after) + " · " : ""}${esc(String(h.text || "").slice(0, 220))}</div>
+        <div class="acts">${["film", "quick", "picture"].includes(h.kind) ? `<button onclick="useAgain(${i})">↺ Use again</button>` : ""}
+          ${h.film && h.kind !== "dub" ? `<button onclick="continueFilm(${A(h.film)})" title="A new film that carries on from this one">➜ Continue this film</button>` : ""}</div></div>`;
+    }).join("") : '<p class="hint">Nothing yet. Every film idea, script and picture description you give is kept here.</p>';
+  } catch (e) { $("history").innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; }
+}
+function useAgain(i) {
+  const h = (S.history || [])[i]; if (!h) return;
+  if (h.kind === "picture") { setMode("image"); $("imgPrompt").value = h.text; $("imgPrompt").focus(); return; }
+  setMode("film"); setTab("idea"); $("idea").value = h.text; if (S.step !== 2) jump(2); $("idea").focus();
+}
+function continueFilm(folder) {
+  setMode("film"); fillAfter(); $("after").value = folder; setTab("idea"); $("idea").value = "";
+  if (S.step !== 2) jump(2);
+  $("idea").placeholder = "What happens next? The writer already knows the earlier film and its people.";
+  $("idea").focus();
+}
+
+// ---- series -------------------------------------------------------------------------
+async function loadSeries(pick) {
+  try {
+    S.series = (await api("/api/series")).series;
+    const keep = pick || $("seriesPick").value;
+    $("seriesPick").innerHTML = S.series.length ? S.series.map(x => `<option value="${esc(x.slug)}">${esc(x.title)}</option>`).join("")
+      : '<option value="">No series yet: press ＋ New series</option>';
+    if (S.series.some(x => x.slug === keep)) $("seriesPick").value = keep;
+    if (!S.series.length) $("seriesNew").classList.remove("hidden");
+    drawSeries();
+  } catch (e) { $("seriesBody").innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; }
+}
+const EP_ST = { done: "✓ made", making: "⏳ being made", stopped: "stopped: Resume it in My films", failed: "failed" };
+function drawSeries() {
+  const x = (S.series || []).find(v => v.slug === $("seriesPick").value);
+  if (!x) { $("seriesBody").innerHTML = ""; return; }
+  const cast = x.cast.length ? x.cast.map(c => c.photo
+      ? `<span class="castchip"><img src="/api/series-photo?slug=${encodeURIComponent(x.slug)}&id=${encodeURIComponent(c.id)}">${esc(c.name)}</span>`
+      : `<span class="castchip">${esc(c.name)}</span>`).join("")
+    : '<span class="hint">The people appear here after the plan or the first episode (their faces after its casting).</span>';
+  const next = x.episodes.find(e => e.n === x.next) || { n: x.next, title: "", synopsis: "" };
+  const rows = x.episodes.map(e => `<div class="film task"><b>Ep ${e.n}${e.title ? " · " + esc(e.title) : ""}<span class="st">${esc(EP_ST[e.status] || (e.scripted ? "script ready" : "planned"))}</span></b>
+      ${e.synopsis ? `<div class="meta">${esc(e.synopsis)}</div>` : ""}
+      <div class="acts">${e.video ? `<button onclick='openPath(${A(e.video)})'>▶ Watch</button>` : ""}
+        ${e.status !== "making" && e.status !== "done" ? `<button onclick="makeEpisode(${e.n})">▶ Make this episode</button>` : ""}
+        ${e.status === "done" ? `<button onclick="makeEpisode(${e.n}, true)" title="Make it again from scratch">↻ Remake</button>` : ""}</div></div>`).join("");
+  setTimeout(fillPeople, 0);
+  $("seriesBody").innerHTML = `
+    <div class="drop" style="margin-top:12px">
+      <b>${esc(x.title)}</b> <span class="sub">${x.episode_s} s episodes${x.language ? " · " + esc(x.language) : ""}</span>
+      <div class="meta" style="margin-top:4px">${esc(x.logline || x.premise)}</div>
+      <div class="castrow">${cast}</div>
+    </div>
+    <h3>Next: Episode ${x.next}${next.title ? " · " + esc(next.title) : ""}</h3>
+    ${next.synopsis ? `<p class="hint">${esc(next.synopsis)}</p>` : '<p class="hint">Not planned yet: write what happens below, or plan the season first.</p>'}
+    <label>What should happen in it? <span class="sub">(optional when the season is planned; anything you add wins)</span></label>
+    <textarea id="epNotes" placeholder="Ammi finds the hidden remote, but the kids blame Abbu."></textarea>
+    <details class="more"><summary>Real people from photos <span class="sub">(optional: up to 3; they join the series cast and come back in later episodes)</span></summary>
+      <div class="row addrow"><button class="ghost" onclick="addPerson('ep')">＋ Person</button></div>
+      <div class="peopleSlot" data-px="ep"></div>
+    </details>
+    <div class="nav"><button class="ghost" onclick='openPath(${A(x.folder)})'>📁 Series folder</button>
+      <button class="primary" onclick="makeEpisode(${x.next})">▶ Make next episode (Ep ${x.next})</button></div>
+    <div class="msg" id="epMsg"></div>
+
+    <details class="more"><summary>Extras for every episode <span class="sub">${Object.keys(x.extras || {}).length ? "set ✓" : "(banner, side picture, subtitles, music, cover…)"}</span></summary>
+      ${extrasHTML("sx", Object.assign({}, x.extras || {}, { _kit: x.brand_kit || "" }), "series")}
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="saveSeriesExtras()">Save for every episode</button><span class="hint" id="sxMsg" style="margin:0"></span></div>
+      <p class="hint">New episodes start with these. A finished episode can still get its own under ✨ Extras on its card.</p>
+    </details>
+
+    <details class="more" ${x.episodes.length ? "" : "open"}><summary>Plan the season <span class="sub">(the writer lays out all episodes at once, or splits your long script)</span></summary>
+      <div class="two">
+        <div><label>How many episodes</label><input type="number" id="planCount" min="1" max="80" value="${Math.max(10, x.episodes.length || 20)}"></div>
+        <div><label>Who writes it</label><select id="planWriter">${$("storyWriter").innerHTML}</select></div>
+      </div>
+      <label>Use my own full script <span class="sub">(optional: a long script from the stories folder, cut into episodes word for word)</span></label>
+      <select id="planScript"><option value="">No, let the writer plan it</option>${(S.opts.stories || []).map(f => `<option>${esc(f)}</option>`).join("")}</select>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="planSeason()">Plan the season</button><span class="hint" id="planMsg" style="margin:0"></span></div>
+      <p class="hint">Planning again replaces the plan for episodes not made yet; made episodes and the cast stay.</p>
+    </details>
+    <h3>Episodes</h3>${rows || '<p class="hint">No episodes yet.</p>'}`;
+}
+async function saveSeriesExtras() {
+  const x = (S.series || []).find(v => v.slug === $("seriesPick").value); if (!x) return;
+  $("sxMsg").textContent = "Saving…";
+  await waitUploads();
+  try { await api("/api/series/extras", { slug: x.slug, extras: extrasReq("sx", x.extras) });
+        S.exDrop = {}; $("sxMsg").textContent = "✓ Saved. Every new episode gets these."; await loadSeries(x.slug); }
+  catch (e) { $("sxMsg").textContent = "⚠ " + e.message; }
+}
+async function createSeries() {
+  try {
+    const j = await api("/api/series/new", { title: $("snTitle").value, premise: $("snPremise").value,
+      language: $("snLanguage").value, preset: $("snPreset").value, episode_s: +$("snLen").value });
+    $("snMsg").textContent = ""; $("seriesNew").classList.add("hidden"); loadSeries(j.slug);
+  } catch (e) { $("snMsg").textContent = "⚠ " + e.message; }
+}
+async function planSeason() {
+  try {
+    await api("/api/series/plan", { slug: $("seriesPick").value, episodes: +$("planCount").value,
+      writer: $("planWriter").value, story_file: $("planScript").value });
+    $("planMsg").textContent = "Planning… follow it under Tasks. The episodes appear here when it is done (a few minutes).";
+    setTimeout(() => loadSeries(), 60000);
+  } catch (e) { $("planMsg").textContent = "⚠ " + e.message; }
+}
+async function makeEpisode(n, again) {
+  if (again && !confirm(`Make episode ${n} again from scratch? The old one stays in its folder.`)) return;
+  const m = $("epMsg");
+  try {
+    const bad = $("epP0Box") ? peopleProblem("ep") : "";
+    if (bad) throw new Error(bad);
+    m.className = "msg ok"; m.textContent = "Starting… (the engine starts first if it is off, about 1-2 minutes)";
+    await waitUploads();
+    await api("/api/series/episode", { slug: $("seriesPick").value, episode: n, notes: ($("epNotes") || {}).value || "",
+      video_model: $("videoModel").value, closeup_model: $("closeupModel").value, story_writer: $("storyWriter").value,
+      people: $("epP0Box") ? peopleReq("ep") : [] });
+    m.textContent = `Episode ${n} started. Follow it under Tasks; it appears in My films and here when it is ready.`;
+    setTimeout(() => loadSeries(), 4000);
+  } catch (e) { m.className = "msg err"; m.textContent = "Could not start: " + e.message; }
+}
+
+// ---- voices & dubbing --------------------------------------------------------------
+async function loadVoices() {
+  try {
+    const j = await api("/api/voices");
+    S.voices = j.voices; S.dubbedFolder = j.dubbed; S.verticalFolder = j.vertical;
+    $("voiceEngine").innerHTML = j.missing
+      ? `⚠ Voice engine <b>${esc(j.engine)}</b> is not ready: ${esc(j.missing)}`
+      : `✓ Voice engine <b>${esc(j.engine)}</b> is ready.`;
+    $("voiceList").innerHTML = j.voices.length ? j.voices.map(v =>
+      `<div class="job"><b>${esc(v.name)}</b> <audio controls preload="none" src="/api/voice-sample?name=${encodeURIComponent(v.name)}" style="height:30px;vertical-align:middle"></audio></div>`).join("")
+      : '<p class="hint">No voices yet.</p>';
+    const opts = '<option value="original">Original voice from the video</option>' + j.voices.map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("");
+    $("ownVoice").innerHTML = opts;
+  } catch (e) { $("voiceEngine").textContent = "⚠ " + e.message; }
+}
+
+let rec = null, recChunks = [];
+async function toggleRecord() {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => recChunks.push(e.data);
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); S.recorded = new File(recChunks, "recording.webm", { type: "audio/webm" });
+                         rec = null; $("recBtn").textContent = "⏺ Record again"; $("voiceMsg").textContent = "Recorded. Give it a name and press Save voice."; };
+    rec.start(); $("recBtn").textContent = "⏹ Stop recording"; $("voiceMsg").textContent = "Recording… read anything aloud for 20-30 seconds.";
+  } catch (e) { $("voiceMsg").textContent = "⚠ microphone: " + e.message; }
+}
+
+async function addVoice() {
+  const f = $("voiceFile").files[0] || S.recorded;
+  if (!f) { $("voiceMsg").textContent = "Pick a recording or record one first."; return; }
+  try {
+    $("voiceMsg").textContent = "Saving…";
+    await api("/api/voice-add", { name: $("voiceName").value || "me", file: { name: f.name, data: await readFile(f) } });
+    $("voiceMsg").textContent = "✓ Saved."; S.recorded = null; loadVoices();
+  } catch (e) { $("voiceMsg").textContent = "⚠ " + e.message; }
+}
+
+async function dubOwnVideo() {
+  const m = $("ownMsg"), f = $("ownVideo").files[0];
+  if (!f) { m.className = "msg err"; m.textContent = "Pick a video first."; return; }
+  try {
+    $("ownBtn").disabled = true; m.className = "msg ok"; m.textContent = `Uploading ${Math.round(f.size / 1e6)} MB…`;
+    const r = await fetch("/api/upload-video?name=" + encodeURIComponent(f.name), { method: "POST", body: f });
+    const up = await r.json(); if (!r.ok) throw new Error(up.error);
+    await api("/api/dub-video", { video_upload: up.id, language: $("ownLang").value, voice: $("ownVoice").value });
+    m.textContent = "Started. Follow it under Tasks on the right; the result lands in the Dubbed videos folder.";
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+  finally { $("ownBtn").disabled = false; }
+}
+
+async function makeVertical() {
+  const m = $("vertMsg"), f = $("vertVideo").files[0];
+  if (!f) { m.className = "msg err"; m.textContent = "Pick a video first."; return; }
+  try {
+    $("vertBtn").disabled = true; m.className = "msg ok"; m.textContent = `Uploading ${Math.round(f.size / 1e6)} MB…`;
+    const r = await fetch("/api/upload-video?name=" + encodeURIComponent(f.name), { method: "POST", body: f });
+    const up = await r.json(); if (!r.ok) throw new Error(up.error);
+    const j = await api("/api/shorts-video", { video_upload: up.id, mode: $("vertMode").value });
+    S.verticalFolder = j.out;
+    m.textContent = "Started. Follow it under Tasks on the right; the copy lands in the Vertical videos folder.";
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+  finally { $("vertBtn").disabled = false; }
+}
+
+async function openDub(folder) {
+  const box = $("dub-" + folder);
+  if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  box.innerHTML = '<p class="hint">Reading who speaks…</p>';
+  try {
+    const [sp, vs] = await Promise.all([api("/api/film-speakers?folder=" + encodeURIComponent(folder)), api("/api/voices")]);
+    const vopts = '<option value="original">own voice from the film</option>' + vs.voices.map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("");
+    box.innerHTML = `${vs.missing ? `<p class="hint">⚠ ${esc(vs.missing)}</p>` : ""}
+      <label>New language</label><select class="dubLang">${S.opts.languages.filter(l => l.id).map(l => `<option value="${esc(l.id)}">${esc(l.label)}</option>`).join("")}</select>
+      ${sp.speakers.map(c => `<label>${esc(c)}</label><select data-who="${esc(c)}">${vopts}</select>`).join("")}
+      <label class="check"><input type="checkbox" class="dubFresh"> Start this language over (translate and speak every line again)</label>
+      <div class="row" style="margin-top:8px"><button class="primary" style="padding:6px 12px">Make this language</button></div>
+      <p class="hint" style="margin-top:6px">The picture is reused: only the sound changes, a few minutes per film. Mouths still move for the old words.</p>`;
+    box.querySelector("button").onclick = async () => {
+      const voices = {}; box.querySelectorAll("select[data-who]").forEach(s => voices[s.dataset.who] = s.value);
+      try { await api("/api/dub", { folder, language: box.querySelector(".dubLang").value, voices, fresh: box.querySelector(".dubFresh").checked });
+            box.innerHTML = '<p class="hint">✓ Started. Follow it under Tasks at the top of this panel; the new language appears here when it is ready.</p>'; setTimeout(loadRuns, 4000); }
+      catch (e) { alert(e.message); }
+    };
+  } catch (e) { box.innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; }
+}
+
+async function loadOptions(selectStory) {
+  S.opts = await api("/api/options");
+  if ((S.opts.engine_undone || []).length) {
+    const w = document.createElement("div");
+    w.className = "msg err"; w.style.margin = "8px 0";
+    w.textContent = "⚠ An engine setting this studio relies on was undone (Kinoloom's settings page saves its old settings back): "
+      + S.opts.engine_undone.join(" · ");
+    document.querySelector("header").after(w);
+  }
+  const o = S.opts;
+  $("presetGrid").innerHTML = o.presets.map(p =>
+    `<button class="opt" data-id="${p.id}"><b>${esc(p.title)}</b><small>${esc(p.blurb)}</small>
+     <span class="tag">${p.duration} s · ${p.look}</span></button>`).join("");
+  document.querySelectorAll("#presetGrid .opt").forEach((b, i) => b.onclick = () => pickPreset(o.presets[i]));
+  $("storyFile").innerHTML = o.stories.length ? o.stories.map(s => `<option ${s === selectStory ? "selected" : ""}>${esc(s)}</option>`).join("") : '<option value="">(no scripts yet)</option>';
+  $("product").innerHTML = o.products.length ? o.products.map(s => `<option>${esc(s)}</option>`).join("") : '<option value="">(make a folder in products\\ first)</option>';
+  const names = { "": `Default (${o.default_writer})`, gemini: "Gemini (free key)", claude: "Claude (your plan)", codex: "ChatGPT (your plan)", ollama: "Ollama (free, offline, slower)" };
+  $("writer").innerHTML = o.writers.map(w => `<option value="${w.id}" ${w.ready ? "" : "disabled"}>${names[w.id] || w.id}${w.ready ? "" : " - not set up"}</option>`).join("");
+  $("storyWriter").innerHTML = o.writers.map(w => `<option value="${w.id}" ${w.ready ? "" : "disabled"}>${w.id ? (names[w.id] || w.id) : `Default (${o.story_writer || o.default_writer})`}${w.ready ? "" : " - not set up"}</option>`).join("");
+  const langs = o.languages.map(l => `<option value="${esc(l.id)}">${esc(l.label)}${l.id && l.id === o.language ? " (default)" : ""}</option>`).join("");
+  $("language").innerHTML = langs; $("pLanguage").innerHTML = langs; $("snLanguage").innerHTML = langs;
+  $("snPreset").innerHTML = o.presets.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join("");
+  $("ownLang").innerHTML = o.languages.filter(l => l.id).map(l => `<option value="${esc(l.id)}">${esc(l.label)}</option>`).join("");
+  $("language").value = o.language || ""; $("pLanguage").value = o.language || "";
+  $("videoModel").innerHTML = o.video_models.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join("");
+  $("videoModel").value = o.video_model || o.video_models[0].id;
+  $("closeupModel").innerHTML = o.closeup_models.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join("");
+  $("closeupModel").value = o.closeup_model || "same";
+  $("pPreset").innerHTML = o.presets.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join("");
+  $("pVideoModel").innerHTML = $("videoModel").innerHTML; $("pVideoModel").value = $("videoModel").value;
+  $("pCloseupModel").innerHTML = $("closeupModel").innerHTML; $("pCloseupModel").value = $("closeupModel").value;
+  $("pStoryWriter").innerHTML = $("storyWriter").innerHTML;
+  $("imgModel").innerHTML = o.image_models.map(m => `<option value="${m.id}" ${m.ready === false ? "disabled" : ""}>${esc(m.name)}${m.ready === false ? " - not installed" : ""}</option>`).join("");
+  imgModelNote();
+  if (S.preset) pickPreset(o.presets.find(p => p.id === S.preset.id) || o.presets[0]);
+  $("engDot").classList.toggle("on", o.engine_up);
+}
+
+// ---- modes -----------------------------------------------------------------
+function setMode(m) {
+  S.mode = m;
+  document.querySelectorAll(".mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === m));
+  $("modeFilm").classList.toggle("hidden", m !== "film");
+  $("modePhotos").classList.toggle("hidden", m !== "photos");
+  $("modeImage").classList.toggle("hidden", m !== "image");
+  $("modeSeries").classList.toggle("hidden", m !== "series");
+  if (m === "series") loadSeries();
+  $("modeVoices").classList.toggle("hidden", m !== "voices");
+  if (m === "voices") loadVoices();
+  if (m === "photos") updPDur();
+  if (m === "image") loadImages();
+}
+
+// ---- photo uploads (sent as soon as they are picked) ---------------------------
+function readFile(f) {
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(f); });
+}
+// ---- real people from photos (up to 3 per video) ------------------------------------
+// Quick video (pp) and Make a film (fp). Slot i has ids <px>P<i>Files/Thumbs/Name/Desc/Box;
+// photos upload as kind "person". Each named person joins the cast with their photos and
+// the story writer must use them under that name instead of inventing someone.
+const MAX_PEOPLE = 3;
+function personSlot(px, i) {
+  const id = `${px}P${i}`;
+  return `<div class="drop hidden personBox" id="${id}Box" style="margin-top:10px">
+    <div class="row" style="justify-content:space-between"><b>Person ${i + 1}</b>
+      <span class="row" style="gap:6px"><button class="ghost small" onclick="$('${id}Files').click()">photos…</button>
+      <button class="ghost small" onclick="removePerson('${px}', ${i})">remove</button></span></div>
+    <input type="file" id="${id}Files" class="hidden" accept=".png,.jpg,.jpeg,.webp" multiple onchange="pickPhotos('${id}', 'person')">
+    <div class="thumbs" id="${id}Thumbs"></div>
+    <div class="two"><div><label>Name <span class="sub">(as the script calls them)</span></label><input type="text" id="${id}Name" placeholder="${["Ayesha", "Mehwish", "Abuzar"][i]}"></div>
+    <div><label>Look note <span class="sub">(optional)</span></label><input type="text" id="${id}Desc" placeholder="woman in her 30s, white coat"></div></div>
+  </div>`;
+}
+function fillPeople() {
+  document.querySelectorAll(".peopleSlot").forEach(el => {
+    if (!el.innerHTML.trim()) el.innerHTML = [0, 1, 2].map(i => personSlot(el.dataset.px, i)).join("");
+  });
+}
+// Names from a script's "Characters:" list (or "Name:" dialogue lines), to fill empty boxes.
+function scriptNames(text) {
+  const out = [], seen = new Set();
+  const add = n => { const k = n.toLowerCase(); if (!seen.has(k) && !/^(scene|title|setting|style|extras|characters|note|caption|watermark|subtitles?|polish|clean|channel)$/i.test(n)) { seen.add(k); out.push(n); } };
+  const m = /characters?\s*:([\s\S]*?)(\n\s*\n|$)/i.exec(text || "");
+  if (m) for (const line of m[1].split("\n")) { const n = /^\s*[-*•]?\s*([A-Z][\w'’]+)/.exec(line); if (n) add(n[1]); }
+  if (!out.length) for (const line of (text || "").split("\n")) { const n = /^\s*([A-Z][\w'’]+)\s*(\([^)]*\))?\s*:\s*["“]/.exec(line); if (n) add(n[1]); }
+  return out;
+}
+// The rest of that person's Characters line ("(28), psychologist, white coat"): the engine
+// tells two or three photo people apart by these words, so a look note matters.
+function scriptLook(text, name) {
+  const m = /characters?\s*:\s*\n([\s\S]*?)(\n\s*\n|$)/i.exec(text || "");
+  if (!m) return "";
+  for (const line of m[1].split("\n")) {
+    const t = line.replace(/^\s*[-*•]?\s*/, "");
+    if (t.toLowerCase().startsWith(name.toLowerCase())) {
+      const rest = t.slice(name.length).replace(/^[\s:,–-]+/, "").trim();
+      return rest ? `${name} ${rest}`.slice(0, 200) : "";
+    }
+  }
+  return "";
+}
+function peopleText(px) { if (px === "ep") return ($("epNotes") || {}).value || ""; return px === "pp" ? $("pIdea").value : (S.tab === "idea" ? $("idea").value : ($("storyPreview").value || $("newText").value)); }
+function addPerson(px) {
+  for (let i = 0; i < MAX_PEOPLE; i++) {
+    const box = $(`${px}P${i}Box`);
+    if (box.classList.contains("hidden")) {
+      box.classList.remove("hidden");
+      const used = new Set(peopleReq(px, true).map(p => (p.name || "").toLowerCase()));
+      const guess = scriptNames(peopleText(px)).find(n => !used.has(n.toLowerCase()));
+      if (guess && !$(`${px}P${i}Name`).value) $(`${px}P${i}Name`).value = guess;
+      const look = guess ? scriptLook(peopleText(px), guess) : "";
+      if (look && !$(`${px}P${i}Desc`).value) $(`${px}P${i}Desc`).value = look;
+      $(`${px}P${i}Files`).click();
+      return;
+    }
+  }
+  alert("Up to 3 people with photos. Others in the story are made up by the writer.");
+}
+function removePerson(px, i) {
+  const id = `${px}P${i}`;
+  clearPhotos(id);
+  $(id + "Name").value = ""; $(id + "Desc").value = "";
+}
+// [{upload, name, desc}] for every open box (all=true: also boxes without photos yet).
+function peopleReq(px, all) {
+  const out = [];
+  for (let i = 0; i < MAX_PEOPLE; i++) {
+    const id = `${px}P${i}`, box = $(id + "Box");
+    if (!box || box.classList.contains("hidden")) continue;
+    const p = { upload: S.uploads[id] || "", name: $(id + "Name").value.trim(), desc: $(id + "Desc").value.trim() };
+    if (p.upload || all) out.push(p);
+  }
+  return out;
+}
+// Say what is wrong before anything starts (the server checks again).
+function peopleProblem(px) {
+  const seen = new Set();
+  for (let i = 0; i < MAX_PEOPLE; i++) {
+    const id = `${px}P${i}`, box = $(id + "Box");
+    if (!box || box.classList.contains("hidden")) continue;
+    const name = $(id + "Name").value.trim();
+    if ($(id + "Files").files.length && !S.uploads[id] && !S.uploading) return `Person ${i + 1}: the photos did not upload; pick them again.`;
+    if (!$(id + "Files").files.length) continue;
+    if (!name) return `Person ${i + 1}: give their name, the way the script calls them.`;
+    if (seen.has(name.toLowerCase())) return `Two people are called ${name}.`;
+    seen.add(name.toLowerCase());
+  }
+  return "";
+}
+function peopleSummary(list) { return list.length ? list.map(p => p.name + (p.desc ? ` (${p.desc})` : "")).join(", ") : "none: the writer makes up everyone"; }
+
+async function pickPhotos(kind, apiKind) {
+  const files = [...$(kind + "Files").files];
+  const box = $(kind + "Thumbs");
+  delete S.uploads[kind];
+  const holder = $(kind + "Box");                 // the picture tab's photo has no box (that lookup crashed it, 3 Dec)
+  if (holder) holder.classList.toggle("hidden", !files.length);
+  box.innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" title="${esc(f.name)}">`).join("");
+  if (!files.length) return;
+  const ticket = S.upTicket[kind] = (S.upTicket[kind] || 0) + 1;
+  S.uploading = (S.uploading || 0) + 1;
+  try {
+    const payload = await Promise.all(files.map(async f => ({ name: f.name, data: await readFile(f) })));
+    const j = await api("/api/upload", { kind: apiKind || kind, files: payload });
+    if (ticket !== S.upTicket[kind]) return;      // a newer pick replaced this one
+    S.uploads[kind] = j.id;
+    box.insertAdjacentHTML("beforeend", `<span class="hint" style="margin:0;align-self:center">✓ ${j.files.length} added</span>`);
+    if (kind === "ref" && $("imgModel").value === "zimage") { $("imgModel").value = "qwen21_fast"; imgModelNote(); }
+  } catch (e) { box.insertAdjacentHTML("beforeend", `<span class="hint" style="margin:0;color:var(--bad)">⚠ ${esc(e.message)}</span>`); }
+  finally { S.uploading--; }
+}
+
+// ---- extras: pictures, text, sound, cover and posting ---------------------------------
+// One box, used in Quick video (px), Make a film (fx), the Series tab (sx) and on a
+// finished film's card. Files upload as soon as they are picked (kind "extra", or
+// "music"); S.uploads[<px><Slot>] holds the id. Nothing here reaches the video model:
+// everything goes on a copy named ..._post.mp4 after the video is made.
+const EX_FILES = { Intro: "intro", Outro: "outro", Side: "side", Logo: "logo", Icon: "channel_icon", Music: "music", Cover: "cover_pic" };
+const CORNERS = [["top-right", "top right"], ["top-left", "top left"], ["bottom-right", "bottom right"], ["bottom-left", "bottom left"]];
+function exOpts(list, cur) { return list.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${t}</option>`).join(""); }
+function fileSlot(px, id, label, note, cur, more) {
+  const music = id === "Music", have = cur[EX_FILES[id]];
+  return `<div class="exslot">
+    <label>${label} <span class="sub">(${note})</span></label>
+    <div class="row"><button class="ghost small" onclick="$('${px}${id}Files').click()">＋ ${music ? "Music file" : "Picture"}</button>${more || ""}
+      ${have ? `<span class="hint" id="${px}${id}Have" style="margin:0">set ✓ <button class="ghost small" onclick="dropExtra('${px}','${id}')">remove</button></span>` : ""}</div>
+    <input type="file" id="${px}${id}Files" class="hidden" accept="${music ? ".mp3,.wav,.m4a,.aac,.ogg,.flac" : ".png,.jpg,.jpeg,.webp"}" onchange="pickExtra('${px}${id}', '${music ? "music" : "extra"}')">
+    <div class="thumbs" id="${px}${id}Thumbs"></div></div>`;
+}
+function extrasHTML(px, cur, mode) {
+  // mode: "new" (a film about to be made: may use the brand kit), "card" (a finished film:
+  // may add the brand kit), "kit" (the brand kit itself), "series"
+  cur = cur || {};
+  const secs = (v, d) => exOpts([1, 2, 3, 4, 5, 6, 8, 10, 15].map(n => [n, n + " s"]), v || d);
+  const TEXT_SECS = [[1, "1 s"], [2, "2 s"], [3, "3 s"], [4, "4 s"], [5, "5 s"], [6, "6 s"], [8, "8 s"], [10, "10 s"]];
+  const sel = (id, list, v) => `<select id="${px}${id}" style="width:auto">${exOpts(list, v)}</select>`;
+  const chk = (id, on, text) => `<label class="check"><input type="checkbox" id="${px}${id}" ${on ? "checked" : ""}> ${text}</label>`;
+  const txt = (id, label, note, v, ph, max) => `<div><label>${label} <span class="sub">(${note})</span></label><input type="text" id="${px}${id}" maxlength="${max}" value="${esc(v || "")}" placeholder="${ph}"></div>`;
+  const kit = mode === "new" ? `<div class="kitRow"><label>Brand kit <select id="${px}Kit" class="kitPick" data-first="none" style="width:auto" title="Watermark, @handle, end card… saved once in Brand, voices &amp; tools. No brand kit = nothing added">${kitOptions("none", defaultKit())}</select></label> <span class="sub">your extras below go on top of it</span></div>`
+    : mode === "card" ? `<div class="kitRow"><label>Add a brand kit <select id="${px}Kit" class="kitPick" data-first="none" style="width:auto" title="Adds a kit's watermark, end card… to this film; the film's own choices stay">${kitOptions("none", "none")}</select></label></div>`
+    : mode === "series" ? `<div class="kitRow"><label>Brand kit for every episode <select id="${px}Kit" class="kitPick" data-first="series" style="width:auto" title="A client's show can use the client's kit">${kitOptions("series", cur._kit || "")}</select></label></div>` : "";
+  return `${kit}<h4 class="exh">Brand</h4>
+    <div class="two">
+      ${fileSlot(px, "Logo", "Watermark picture", "your logo, small in a corner the whole video", cur,
+        sel("LogoPos", CORNERS, cur.logo_pos || "top-right") + sel("LogoOp", [[100, "solid"], [80, "80 %"], [60, "60 %"], [40, "40 %"]], cur.logo_opacity || 100))}
+      ${txt("Brand", "Watermark text", "@handle or name, in the same corner", cur.brand, "@MyChannel", 40)}
+      ${fileSlot(px, "Icon", "Channel icon end card", "your channel picture pops in at the end, round, with a Subscribe button", cur,
+        sel("Endcard", [["center", "big, in the middle"], ["corner", "small, in a corner"]], cur.endcard || "center")
+        + sel("EndcardS", [2, 3, 4, 5, 6, 8, 10].map(n => [n, n + " s"]), cur.endcard_s || 4))}
+      <div class="two">
+        ${txt("ChannelName", "Channel name", "under the icon", cur.channel_name, "Choti Fauj", 40)}
+        ${txt("Subscribe", "Button", "empty = no button", cur.subscribe_text === undefined ? "Subscribe" : cur.subscribe_text, "Subscribe", 24)}
+      </div>
+    </div>
+    <h4 class="exh">Pictures</h4>
+    <div class="two">
+      ${fileSlot(px, "Intro", "Start picture", "before the video", cur, sel("IntroS", [[1,"1 s"],[2,"2 s"],[3,"3 s"],[4,"4 s"],[5,"5 s"],[6,"6 s"],[8,"8 s"],[10,"10 s"],[15,"15 s"]], cur.intro_s || 3))}
+      ${fileSlot(px, "Outro", "End picture / banner", "after the video", cur, `<select id="${px}OutroS" style="width:auto">${secs(cur.outro_s, 4)}</select>`)}
+      ${fileSlot(px, "Side", "Side picture (thumbnail)", "small, framed, the whole video", cur,
+        sel("SidePos", CORNERS, cur.side_pos || "bottom-right") + sel("SideSize", [["small", "small"], ["medium", "medium"], ["large", "large"]], cur.side_size || "medium"))}
+    </div>
+    <h4 class="exh">Text</h4>
+    <div class="row">${chk("Subs", cur.subtitles, "Subtitles: the spoken lines on screen (the script's own words)")}
+      ${sel("SubStyle", [["classic", "classic"], ["pop", "pop: each word lights up"]], cur.subtitle_style || "classic")}</div>
+    <div class="two">
+      ${txt("Caption", "Text the whole time", "a credit, your handle", cur.caption, "Ayesha Khan, Clinical Psychologist", 200)}
+      <div><label>Where</label>${sel("CaptionPos", [["top", "Top"], ["bottom", "Bottom"]], cur.caption_pos || "top")}</div>
+      ${txt("Hook", "Hook at the start", "big words that pop in at the start", cur.hook, "Aap bhi har waqt thake rehte ho?", 80)}
+      <div><label>Hook shows for</label>${sel("HookS", TEXT_SECS, cur.hook_s || 3)}</div>
+      ${txt("Cta", "Text at the end", "over the last seconds of the film", cur.cta, "Follow for part 2", 80)}
+      <div><label>End text shows for</label>${sel("CtaS", TEXT_SECS, cur.cta_s || 3)}</div>
+    </div>
+    ${chk("Progress", cur.progress, "Progress bar: a thin line along the bottom that fills as the video plays")}
+    <h4 class="exh">Sound and picture</h4>
+    <div class="two">
+      ${fileSlot(px, "Music", "Background music", "mp3, wav, m4a; gets quieter when people speak", cur,
+        sel("MusicLevel", [["low", "soft"], ["medium", "medium"], ["high", "loud"]], cur.music_level || "low"))}
+      <div>${chk("Loud", cur.loudness !== false, "Even sound level (YouTube's -14 LUFS), recommended")}
+        ${chk("Clean", cur.clean_voice, "Clean voice: take out rumble and hiss, even out the speech")}
+        ${chk("Polish", cur.polish, "Polish: a touch more contrast, colour and sharpness")}</div>
+    </div>
+    <h4 class="exh">Cover and posting</h4>
+    <div class="two">
+      <div><label>Cover picture to upload <span class="sub">(16:9 and 9:16 files)</span></label>${sel("CoverMode", [["", "none"], ["frame", "best frame of the video"], ["picture", "my picture"]], cur.cover || "")}</div>
+      ${fileSlot(px, "Cover", "Picture for the cover", "only with 'my picture'", cur, "")}
+      ${txt("CoverText", "Big words on the cover", "3-5 words", cur.cover_text, "Zehni Thakan?", 40)}
+      <div>${chk("Posting", cur.posting, "Posting text: title, description and hashtags written for you")}</div>
+    </div>
+    <p class="hint" style="margin-top:6px">${mode === "kit" ? "Every video that uses this kit starts with these; its own extras go on top. " : ""}Your video stays as it is: a copy named <i>…_post.mp4</i> gets these. Pictures keep their shape (blurred sides fill the rest). Covers and posting text land next to it in <i>final</i>.</p>`;
+}
+function kitsList() { return (S.opts && S.opts.kits) || []; }
+function defaultKit() { const k = kitsList().find(x => x.default); return k ? k.slug : "none"; }
+function kitSummary(k) {
+  const e = (k && k.extras) || {}, out = [];
+  if (e.logo) out.push("watermark"); if (e.brand) out.push(e.brand); if (e.channel_icon) out.push("end card");
+  if (e.subtitles) out.push("subtitles"); if (e.music) out.push("music"); if (e.polish) out.push("polish");
+  if (e.clean_voice) out.push("clean voice"); if (e.outro) out.push("end picture"); if (e.intro) out.push("start picture");
+  return out.join(", ") || "empty";
+}
+function kitOptions(first, cur) {
+  const head = first === "series" ? [["", "my default kit"], ["none", "no brand kit"]]
+             : [["none", "no brand kit"]];
+  return exOpts(head.concat(kitsList().map(k => [k.slug, `${k.name}${k.default ? " (default)" : ""} · ${kitSummary(k)}`])), cur);
+}
+function updKitRows() {
+  document.querySelectorAll("select.kitPick").forEach(el => {
+    const keep = el.value, fresh = !el.dataset.touched;
+    el.innerHTML = kitOptions(el.dataset.first, keep);
+    if (fresh && el.closest(".extrasSlot")) el.value = defaultKit();      // a new video follows the default
+    else if (![...el.options].some(o => o.value === keep)) el.value = el.dataset.first === "series" ? "" : "none";
+    el.onchange = () => { el.dataset.touched = "1"; };
+  });
+}
+function drawBrand(slug) {
+  const ks = kitsList();
+  slug = slug === undefined ? ((ks.find(k => k.default) || ks[0] || {}).slug || "") : slug;
+  $("bkPick").innerHTML = exOpts(ks.map(k => [k.slug, k.name + (k.default ? " (default)" : "")]).concat([["", "＋ New kit"]]), slug);
+  const k = ks.find(x => x.slug === slug);
+  $("bkName").value = k ? k.name : "";
+  $("bkDefault").checked = k ? k.default : ks.length === 0;
+  $("bkRemove").classList.toggle("hidden", !k);
+  S.exDrop = {};
+  $("bkBox").innerHTML = extrasHTML("bk", k ? k.extras : {}, "kit");
+}
+async function saveBrand() {
+  const slug = $("bkPick").value, k = kitsList().find(x => x.slug === slug);
+  $("bkMsg").textContent = "Saving…";
+  await waitUploads();
+  try { const j = await api("/api/brand", { action: "save", slug, name: $("bkName").value.trim(), default: $("bkDefault").checked,
+                                            extras: extrasReq("bk", k ? k.extras : {}) });
+        S.opts.kits = j.kits || [];
+        const saved = slug || (S.opts.kits.find(x => x.name === $("bkName").value.trim()) || {}).slug || "";
+        drawBrand(saved); updKitRows();
+        $("bkMsg").textContent = "✓ Saved."; }
+  catch (e) { $("bkMsg").textContent = "⚠ " + e.message; }
+}
+async function removeBrand() {
+  const k = kitsList().find(x => x.slug === $("bkPick").value); if (!k) return;
+  if (!confirm(`Take the kit "${k.name}" off the list? Its files move to brand\\.removed (nothing is deleted). Films made with it keep their own copies.`)) return;
+  try { const j = await api("/api/brand", { action: "remove", name: k.slug }); S.opts.kits = j.kits || []; drawBrand(); updKitRows();
+        $("bkMsg").textContent = "✓ Removed from the list."; }
+  catch (e) { $("bkMsg").textContent = "⚠ " + e.message; }
+}
+function fillExtras() { document.querySelectorAll(".extrasSlot").forEach(el => { if (!el.innerHTML.trim()) el.innerHTML = extrasHTML(el.dataset.px, {}, "new"); }); updKitRows(); drawBrand(); }
+async function pickExtra(slot, kind) {
+  const f = $(slot + "Files").files[0], box = $(slot + "Thumbs");
+  delete S.uploads[slot];
+  box.innerHTML = !f ? "" : kind === "music" ? `<span class="hint" style="margin:0">♪ ${esc(f.name)}</span>` : `<img src="${URL.createObjectURL(f)}" title="${esc(f.name)}">`;
+  if (!f) return;
+  const ticket = S.upTicket[slot] = (S.upTicket[slot] || 0) + 1;
+  S.uploading = (S.uploading || 0) + 1;
+  try {
+    const j = await api("/api/upload", { kind: kind || "extra", files: [{ name: f.name, data: await readFile(f) }] });
+    if (ticket !== S.upTicket[slot]) return;
+    S.uploads[slot] = j.id;
+    if (slot.endsWith("Cover") && $(slot + "Mode")) $(slot + "Mode").value = "picture";
+    box.insertAdjacentHTML("beforeend", `<span class="hint" style="margin:0;align-self:center">✓ added <button class="ghost small" onclick="unpickExtra('${slot}')">remove</button></span>`);
+  } catch (e) { box.insertAdjacentHTML("beforeend", `<span class="hint" style="margin:0;color:var(--bad)">⚠ ${esc(e.message)}</span>`); }
+  finally { S.uploading--; }
+}
+function unpickExtra(slot) { delete S.uploads[slot]; S.upTicket[slot] = (S.upTicket[slot] || 0) + 1; $(slot + "Files").value = ""; $(slot + "Thumbs").innerHTML = ""; }
+function dropExtra(px, id) { S.exDrop = S.exDrop || {}; S.exDrop[px + id] = true; const h = $(px + id + "Have"); if (h) h.textContent = "will be removed"; }
+function extrasReq(px, cur) {
+  if (!$(px + "Subs")) return {};
+  const v = (id) => $(px + id).value, on = (id) => $(px + id).checked, drop = S.exDrop || {};
+  const r = { subtitles: on("Subs"), subtitle_style: v("SubStyle"), caption: v("Caption").trim(), caption_pos: v("CaptionPos"),
+              hook: v("Hook").trim(), cta: v("Cta").trim(), progress: on("Progress"), loudness: on("Loud"), cover: v("CoverMode"),
+              cover_text: v("CoverText").trim(), posting: on("Posting"), intro_s: +v("IntroS"), outro_s: +v("OutroS"),
+              hook_s: +v("HookS"), cta_s: +v("CtaS"),
+              side_pos: v("SidePos"), side_size: v("SideSize"), logo_pos: v("LogoPos"), logo_opacity: +v("LogoOp"),
+              brand: v("Brand").trim(), endcard: v("Endcard"), endcard_s: +v("EndcardS"), channel_name: v("ChannelName").trim(),
+              subscribe_text: v("Subscribe").trim(), polish: on("Polish"), clean_voice: on("Clean"), music_level: v("MusicLevel") };
+  for (const [id, key] of Object.entries(EX_FILES)) {
+    r[key + "_upload"] = S.uploads[px + id] || ""; r[key + "_remove"] = !!drop[px + id];
+    r[key + "_have"] = !!(cur && cur[key]) && !r[key + "_remove"];
+  }
+  if ($(px + "Kit")) r.kit = v("Kit");
+  return r;
+}
+function extrasText(r) {
+  const out = [];
+  if (r.intro_upload) out.push(`start picture ${r.intro_s} s`);
+  if (r.outro_upload) out.push(`end picture ${r.outro_s} s`);
+  if (r.side_upload) out.push(`side picture (${r.side_size}, ${r.side_pos})`);
+  const kit = kitsList().find(k => k.slug === r.kit);
+  if (kit) out.push(`brand kit "${kit.name}" (${kitSummary(kit)})`);
+  if (r.logo_upload) out.push("watermark picture");
+  if (r.brand) out.push(`watermark "${r.brand}"`);
+  if (r.channel_icon_upload) out.push(`end card with my icon (${r.endcard})`);
+  if (r.subtitles) out.push(r.subtitle_style === "pop" ? "pop subtitles" : "subtitles");
+  if (r.caption) out.push(`text "${r.caption}" (${r.caption_pos})`);
+  if (r.hook) out.push(`hook "${r.hook}"`);
+  if (r.cta) out.push(`end text "${r.cta}"`);
+  if (r.progress) out.push("progress bar");
+  if (r.music_upload) out.push(`music (${r.music_level})`);
+  if (r.cover) out.push(`cover from ${r.cover === "frame" ? "the best frame" : "my picture"}${r.cover_text ? ` "${r.cover_text}"` : ""}`);
+  if (r.posting) out.push("posting text");
+  if (r.clean_voice) out.push("clean voice");
+  if (r.polish) out.push("picture polish");
+  return out.join(", ") || "none";
+}
+function waitUploads() {
+  return new Promise(ok => { const t = setInterval(() => { if (!S.uploading) { clearInterval(t); ok(); } }, 200); });
+}
+async function openExtras(folder) {
+  const box = $("ext-" + folder);
+  if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
+  const f = (S.runs || []).find(x => x.folder === folder) || {};
+  const px = "c" + (S.runs || []).indexOf(f);
+  S.exDrop = {};
+  box.classList.remove("hidden");
+  box.innerHTML = extrasHTML(px, f.extras || {}, "card") + `<div class="row" style="margin-top:8px"><button class="primary" style="padding:6px 12px">Make the copies</button></div>`;
+  box.querySelector("button.primary").onclick = async () => {
+    await waitUploads();
+    try { await api("/api/extras", { folder, extras: extrasReq(px, f.extras) });
+          box.innerHTML = '<p class="hint">✓ Started. Follow it under Tasks; ▶ With extras appears on this card when it is ready (a minute or two).</p>'; setTimeout(() => loadRuns(true), 8000); }
+    catch (e) { alert(e.message); }
+  };
+}
+
+function clearPhotos(kind) {
+  delete S.uploads[kind]; S.upTicket[kind] = (S.upTicket[kind] || 0) + 1;
+  $(kind + "Files").value = ""; $(kind + "Thumbs").innerHTML = "";
+  if ($(kind + "Box")) $(kind + "Box").classList.add("hidden");
+}
+
+async function updPDur() {
+  const d = +$("pDur").value;
+  $("pDurTxt").textContent = `${d} s`;
+  try {
+    const e = await api("/api/estimate", { duration: d, video_model: $("pVideoModel").value, closeup_model: $("pCloseupModel").value });
+    $("pEstTxt").textContent = `${e.shots} shots · about ${e.minutes} min to render.`;
+  } catch (_) {}
+}
+
+async function startPhotos() {
+  const m = $("pMsg");
+  const r = { preset: $("pPreset").value, duration: +$("pDur").value, idea: $("pIdea").value.trim(),
+              title: $("pTitle").value.trim(), language: $("pLanguage").value,
+              writer: $("writer").value, story_writer: $("pStoryWriter").value,
+              video_model: $("pVideoModel").value, closeup_model: $("pCloseupModel").value, shorts_mode: $("pShorts").value,
+              genre: $("pGenre").value.trim(), tone: $("pTone").value.trim(), no_style: $("pNoStyle").checked,
+              place_upload: S.uploads.place || "", place_name: $("placeName").value, place_desc: $("placeDesc").value,
+              product_upload: S.uploads.product || "", product_name: $("pProductName").value, item_mode: $("pItemMode").value,
+              after: $("pAfter").value, extras: extrasReq("px") };
+  const bad = peopleProblem("pp");
+  if (bad) { m.className = "msg err"; m.textContent = bad; return; }
+  r.people = peopleReq("pp");
+  r.no_plates = !$("ppPlates").checked;
+  if (!r.idea && !r.people.length && !r.place_upload && !r.product_upload) { m.className = "msg err"; m.textContent = "Say what should happen (or add a photo)."; return; }
+  try {
+    $("pStartBtn").disabled = true;
+    m.className = "msg ok"; m.textContent = "Starting… (the engine starts first if it is off, about 1-2 minutes)";
+    await waitUploads();
+    r.extras = extrasReq("px");                 // a picture that finished uploading just now
+    r.people = peopleReq("pp");
+    await api("/api/start", r);
+    m.textContent = "Started! Follow it under Tasks on the right. The video appears in My films when it is ready.";
+    setTimeout(loadRuns, 3000);
+  } catch (e) { m.className = "msg err"; m.textContent = "Could not start: " + e.message; }
+  finally { $("pStartBtn").disabled = false; }
+}
+
+// ---- pictures -------------------------------------------------------------------
+function imgModelNote() {
+  const m = (S.opts && S.opts.image_models || []).find(x => x.id === $("imgModel").value);
+  $("imgModelNote").textContent = m ? m.note : "";
+}
+async function makeImage() {
+  const m = $("imgMsg");
+  try {
+    if (S.uploading) throw new Error("Your photo is still uploading; press again in a moment.");
+    if ($("refFiles").files.length && !S.uploads.ref) throw new Error("Your photo did not upload; pick it again.");
+    if (S.uploads.ref && $("imgModel").value === "zimage") throw new Error("Z-Image can't follow a photo: pick a Qwen-Image model.");
+    $("imgBtn").disabled = true;
+    m.className = "msg ok"; m.textContent = "Sending… (the engine starts first if it is off)";
+    await api("/api/image", { prompt: $("imgPrompt").value, model: $("imgModel").value, size: $("imgSize").value,
+                              count: +$("imgCount").value, ref_upload: S.uploads.ref || "", follow: $("imgFollow").value,
+                              purpose: $("imgPurpose").value });
+    m.textContent = "Making it. It appears below when ready (1-4 min each).";
+    loadImages();
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+  finally { $("imgBtn").disabled = false; }
+}
+async function loadImages() {
+  try {
+    const j = await api("/api/images");
+    S.imgFolder = j.folder;
+    const st = { queued: "waiting", making: "making…", done: "done", failed: "failed" };
+    $("imgJobs").innerHTML = j.jobs.filter(x => x.status !== "done").map(x =>
+      `<div class="job"><b>${st[x.status]}</b> · ${esc(x.model)} · ${esc(x.prompt)}${x.message ? " · " + esc(x.message) : ""}</div>`).join("");
+    $("gallery").innerHTML = j.gallery.map(n => {
+      const u = "/api/picture?name=" + encodeURIComponent(n);
+      return `<a href="${u}" target="_blank" title="${esc(n)}"><img src="${u}" loading="lazy"></a>`; }).join("")
+      || '<p class="hint">No pictures yet.</p>';
+    clearTimeout(S.imgTimer);
+    if (j.jobs.some(x => x.status === "queued" || x.status === "making")) S.imgTimer = setTimeout(loadImages, 5000);
+  } catch (e) { $("imgJobs").innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; }
+}
+
+(async () => {
+  await loadOptions();
+  fillExtras(); fillPeople();
+  $("dur").value = S.opts.presets[0].duration; updDur();
+  drawSteps(); await loadRuns(); setInterval(loadRuns, 30000); loadJobs();
+})();
+
+// ---- tasks: everything running or recently finished --------------------------------
+const LIVE = j => j.status === "running" || j.status === "starting";
+const ST_LABEL = { running: "running", starting: "starting", done: "done", failed: "failed", stopped: "stopped", "needs you": "needs you" };
+S.openLogs = new Set(); S.jobsTimer = null; S.liveCount = -1;
+
+function dur(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`;
+}
+
+function taskRow(j, now) {
+  const live = LIVE(j), p = j.progress;
+  const elapsed = (j.ended || now) - (j.started || now);
+  let eta = "";
+  if (live && p > 0.03 && p < 1) eta = ` · about ${dur(elapsed * (1 - p) / p)} left`;
+  const quiet = live && now - (j.updated || now) > 900;       // no news for 15 min
+  const st = ST_LABEL[j.status] || j.status;
+  const pct = p == null ? "" : ` · ${Math.round(p * 100)}%`;
+  const bar = live && p == null ? '<div class="bar busy"><i></i></div>'
+            : `<div class="bar"><i style="width:${Math.round((p || 0) * 100)}%"></i></div>`;
+  const logOpen = S.openLogs.has(j.id);
+  return `<div class="film task"><b>${esc(j.title || j.kind)}<span class="st ${esc(String(j.status).split(" ")[0])}">${esc(st)}</span></b>
+    <div class="meta">${esc(j.stage || "")}${pct} · ${live ? "running for" : "took"} ${dur(elapsed)}${eta}</div>
+    ${bar}
+    ${j.message && live ? `<div class="meta">${esc(j.message)}</div>` : ""}
+    ${quiet ? `<div class="meta warn">⚠ No news for ${dur(now - j.updated)}. It may be stuck: look at its window, or Stop and Run again.</div>` : ""}
+    ${j.error && !live && j.status !== "done" ? `<div class="meta err">⚠ ${esc(j.error)}</div>` : ""}
+    <div class="acts">
+      ${live ? `<button onclick='stopTask(${A(j.id)})'>⏹ Stop</button>` : ""}
+      ${!live && j.status !== "done" ? `<button onclick='retryTask(${A(j.id)})' title="${j.film ? "Carry on from where it stopped" : "Same choices, from the start"}">↻ Run again</button>` : ""}
+      ${j.output && j.status === "done" ? `<button onclick='openPath(${A(j.output)})'>▶ Open result</button>` : ""}
+      ${j.folder ? `<button onclick='openPath(${A(j.folder)})'>📁 Folder</button>` : ""}
+      ${(j.log || []).length ? `<button onclick='toggleLog(${A(j.id)})'>${logOpen ? "Hide log" : "Log"}</button>` : ""}
+      ${!live ? `<button onclick='clearTasks(${A(j.id)})' title="Remove from the list (files stay)">✕</button>` : ""}
+    </div>
+    <pre class="log ${logOpen ? "" : "hidden"}" data-id="${esc(j.id)}">${esc((j.log || []).join("\n"))}</pre></div>`;
+}
+
+function outsideRow(f) {
+  const left = f.remaining != null ? ` · ${f.remaining} shots left, about ${f.eta_min} min` : "";
+  return `<div class="film task"><b>${esc(f.title)}<span class="st running">running</span></b>
+    <div class="meta">${STAGE[f.stage] || f.stage}${left} · started outside the Studio, so its details are in its own window</div>
+    <div class="bar busy"><i></i></div>
+    <div class="acts"><button onclick='stopFilm(${A(f.folder)})'>⏹ Stop</button>
+      <button onclick='openPath(${A(f.folder_path)})'>📁 Folder</button></div></div>`;
+}
+
+async function loadJobs() {
+  clearTimeout(S.jobsTimer);
+  let list = [];
+  try { list = (await api("/api/jobs")).jobs; }
+  catch (e) { if (!$("tasks").matches(":hover")) $("tasks").innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; S.jobsTimer = setTimeout(loadJobs, 15000); return; }
+  const now = Date.now() / 1000;
+  const live = list.filter(LIVE);
+  const outside = (S.runs || []).filter(f => f.running && !list.some(j => LIVE(j) && j.film === f.folder));
+  const rows = [...live.map(j => taskRow(j, now)), ...outside.map(outsideRow),
+                ...list.filter(j => !LIVE(j)).slice(0, 8).map(j => taskRow(j, now))];
+  // a redraw under the mouse would swallow a click: wait until the pointer leaves the list
+  if (!$("tasks").matches(":hover") || S.forceTasks) {
+    S.forceTasks = false;
+    // an open log stays where the reader left it, or follows the newest line if it was at the bottom
+    const scroll = {}; document.querySelectorAll("#tasks pre.log:not(.hidden)").forEach(el =>
+      scroll[el.dataset.id] = el.scrollHeight - el.scrollTop - el.clientHeight < 20 ? null : el.scrollTop);
+    $("tasks").innerHTML = rows.length ? rows.join("") : '<p class="hint">Nothing running. Films, language changes and vertical copies show up here with a progress bar.</p>';
+    document.querySelectorAll("#tasks pre.log").forEach(el => { const y = scroll[el.dataset.id]; el.scrollTop = y != null ? y : el.scrollHeight; });
+  }
+
+  const n = live.length + outside.length;
+  const known = live.filter(j => j.progress != null);
+  const avg = known.length ? known.reduce((a, j) => a + j.progress, 0) / known.length : null;
+  $("taskBadge").classList.toggle("hidden", !n);
+  $("taskBadge").textContent = n ? `⏳ ${n} running${avg != null ? " · " + Math.round(avg * 100) + "%" : ""}` : "";
+  $("topbar").style.width = n ? (avg != null ? Math.max(2, avg * 100) : 100) + "%" : "0";
+  $("topbar").style.opacity = n ? 1 : 0;
+  document.title = n ? `${avg != null ? "(" + Math.round(avg * 100) + "%) " : "⏳ "}Cinematic Studio` : "Cinematic Studio";
+  if (S.liveCount > live.length) loadRuns();         // something finished: show its new buttons in My films
+  S.liveCount = live.length;
+  S.jobsTimer = setTimeout(loadJobs, n ? 2000 : 15000);
+}
+
+function toggleLog(id) { S.openLogs.has(id) ? S.openLogs.delete(id) : S.openLogs.add(id); S.forceTasks = true; loadJobs(); }
+
+async function stopTask(id) {
+  if (!confirm("Stop this task? Run again carries on later: a film from the same shot, a language change from the lines already spoken.")) return;
+  try { await api("/api/jobs/stop", { id }); } catch (e) { alert("Not fully stopped: " + e.message); }
+  S.forceTasks = true; loadJobs(); setTimeout(loadRuns, 2000);
+}
+async function retryTask(id) { try { await api("/api/jobs/retry", { id }); S.forceTasks = true; setTimeout(loadJobs, 1500); } catch (e) { alert(e.message); } }
+async function clearTasks(id) { try { await api("/api/jobs/clear", { id: id || "" }); S.forceTasks = true; loadJobs(); } catch (e) { alert(e.message); } }
+
+// ---- hover help: every button, menu and switch says what it does --------------------
+// Matched on the start of the visible text (emoji and symbols ignored), longest first.
+const HELP = [
+  ["make clean pictures of each person", "Recommended. Before filming, the picture model redraws each person from their photos: same face, the film's outfit, three framings, no text. Each picture is checked against the real photos and only close matches are used."],
+  ["follow the faces", "The vertical copy is framed cut by cut on the faces: one person fills the screen, two people sit one above the other."],
+  ["make a film", "Make a film with a story and dialogue, in four steps"],
+  ["series", "A show with episodes that keep the same people and story"],
+  ["quick video", "A short clip from one idea, with your photos if you like"],
+  ["make a picture", "Make a still picture from a description"],
+  ["brand voices", "Brand kits, your voices, dubbing and vertical copies"],
+  ["start engine", "Start the video engine (Kinoloom); it can take a minute"],
+  ["help", "What every tab and button does"],
+  ["short idea", "Write a few lines; the writer turns them into a full story"],
+  ["saved script", "Use a script saved in the stories folder"],
+  ["write a new script", "Paste or write a full script with dialogue; lines are used word for word"],
+  ["insert template", "Put a script layout in the box to fill in"],
+  ["save script", "Save this script in the stories folder to use again"],
+  ["next", "Go to the next step"], ["back", "Go back one step"],
+  ["make the video", "Start making this video now"],
+  ["make next episode", "Make the next episode of this series"],
+  ["make this episode", "Make this episode now"],
+  ["plan the season", "The writer plans the episodes (or splits your long script into episodes, word for word)"],
+  ["new series", "Start a new series"], ["create series", "Create the series with these settings"],
+  ["save for every episode", "Every new episode of this series gets these extras and this brand kit"],
+  ["series folder", "Open this series' folder"],
+  ["save kit", "Save this brand kit (its name, pictures and settings)"],
+  ["remove kit", "Take this kit off the list (moved aside, nothing deleted)"],
+  ["picture", "Add a picture for this (png, jpg or webp)"],
+  ["music file", "Add a music file (mp3, wav, m4a…)"],
+  ["remove", "Remove this"],
+  ["person me", "Add a real person (you, or up to 3 people): give each their own photos and the name the script uses. They play themselves; the writer makes up nobody in their place"],
+  ["person", "Add one more real person with their own photos (up to 3). Name them as the script does"],
+  ["photos", "Pick this person's photos: solo shots, face clear, 1-6 pictures"],
+  ["place", "Add photos of a place: the video is set there"],
+  ["object product", "Add photos of an object or product: it appears as it really looks"],
+  ["make picture", "Make the picture (1-4 minutes each)"],
+  ["pictures folder", "Open the folder with your pictures"],
+  ["clear finished", "Remove finished, failed and stopped tasks from this list (their files stay)"],
+  ["refresh", "Read the film list again"],
+  ["watch short", "Play the vertical (9:16) copy"], ["watch", "Play the video"],
+  ["with extras", "Play the copy with your watermark, subtitles, end card, music…"],
+  ["cover", "The cover picture to upload as the thumbnail"],
+  ["posting text", "Title, description and hashtags to paste when you upload"],
+  ["fast cut", "The tight cut: only the spoken moments, hard cuts"],
+  ["full film", "The whole film as rendered"],
+  ["folder", "Open this film's folder"],
+  ["language", "Make this film in another language (dubbing): new voices, same picture"],
+  ["all languages", "One video with every language as its own audio track"],
+  ["make this language", "Start the dub into this language"],
+  ["extras", "Add or change the watermark, end card, subtitles, music, cover… on a copy"],
+  ["make the copies", "Make the ..._post.mp4 copies with these extras"],
+  ["resume", "Carry on this film from where it stopped"],
+  ["finish fast cut", "Make the fast cut, the vertical copy and the extras this film is missing"],
+  ["stop", "Stop this job (a film can be resumed later)"],
+  ["run again", "Start this job again (a film carries on where it stopped)"],
+  ["open result", "Open what this job made"],
+  ["log", "Show the last lines of this job's log"],
+  ["use again", "Put this prompt back in the box"],
+  ["continue this film", "Make a part 2: the writer gets this film's story and people"],
+  ["remake", "Make this picture again"],
+  ["record from microphone", "Record your voice sample here (10-30 s of clear talking)"],
+  ["save voice", "Save this voice to use for dubbing"],
+  ["dub my video", "Dub your own video into another language"],
+  ["dubbed videos", "Open the folder with your dubbed videos"],
+  ["make vertical copy", "Make a 9:16 copy for Shorts and Reels"],
+  ["vertical videos", "Open the folder with the vertical copies"],
+  // switches and menus (their label text)
+  ["subtitles", "The spoken lines on screen, in the script's own words"],
+  ["progress bar", "A thin line along the bottom that fills as the video plays"],
+  ["even sound level", "Bring the sound to YouTube's level (-14 LUFS) so it is not too quiet or loud"],
+  ["clean voice", "Take out rumble and hiss, even out the speech"],
+  ["polish", "A touch more contrast, colour and sharpness"],
+  ["posting text title", "The writer makes a title, description and hashtags for the upload"],
+  ["use for new videos by default", "New videos get this kit unless you pick another one or none"],
+  ["brand kit", "Pick a saved brand kit (watermark, @handle, end card…), or none"],
+  ["add a brand kit", "Add a saved kit's watermark, end card… to this film"],
+];
+HELP.sort((a, b) => b[0].length - a[0].length);
+function helpText(el) {
+  let t = el.tagName === "SELECT" || el.type === "checkbox" ? (el.closest("label") || el.parentElement || el).textContent : el.textContent;
+  t = (t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const hit = HELP.find(([k]) => t.startsWith(k));
+  return hit ? hit[1] : "";
+}
+let helpQueued = false;
+function applyHelp() {
+  helpQueued = false;
+  document.querySelectorAll("button:not([title]), select:not([title]), input[type=checkbox]:not([title])").forEach(el => {
+    const h = helpText(el); if (h) el.title = h;
+  });
+}
+new MutationObserver(() => { if (!helpQueued) { helpQueued = true; setTimeout(applyHelp, 30); } })   // timers run in a hidden tab too
+  .observe(document.body, { childList: true, subtree: true });
+applyHelp();
+</script>
+</html>

@@ -1,0 +1,59 @@
+# renders and per-film working files
+projects/*
+!projects/.gitkeep
+
+# local config and secrets
+config/settings.toml
+config/*.env
+.env
+
+# model weights, never in git
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.bin
+
+# media
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.exr
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# claude local
+.claude/settings.local.json
+
+# setup transcripts
+setup/logs/
+
+# client product photos
+products/*
+!products/README.txt
+
+# Studio uploads (your photos) and pictures made in the Studio
+uploads/
+images/
+dubbed/
+vertical/
+voices/
+jobs/
+history/
+series/
+
+# your brand kit (watermark, channel icon)
+brand/
+
+# client scripts (real people and contact details), kept on this PC only
+stories/behind-the-*.txt
+stories/*-awareness.txt
+
+# publish review sheet (local only)
+PUBLISH-REVIEW.md
